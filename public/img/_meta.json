@@ -1,0 +1,112 @@
+{
+ "about-home": {
+  "h": 1024,
+  "w": 1536,
+  "widths": [
+   700,
+   1200
+  ]
+ },
+ "hero-1": {
+  "h": 1365,
+  "w": 2048,
+  "widths": [
+   800,
+   1600,
+   2048
+  ]
+ },
+ "hero-2": {
+  "h": 1600,
+  "w": 2395,
+  "widths": [
+   800,
+   1600,
+   2395
+  ]
+ },
+ "hero-3": {
+  "h": 1042,
+  "w": 1536,
+  "widths": [
+   800,
+   1536
+  ]
+ },
+ "hero-4": {
+  "h": 1600,
+  "w": 2395,
+  "widths": [
+   800,
+   1600,
+   2395
+  ]
+ },
+ "hero-5": {
+  "h": 1066,
+  "w": 1536,
+  "widths": [
+   800,
+   1536
+  ]
+ },
+ "icon-facebook": {
+  "h": 500,
+  "w": 500,
+  "widths": []
+ },
+ "icon-facebook-sm": {
+  "h": 2000,
+  "w": 2000,
+  "widths": []
+ },
+ "icon-instagram": {
+  "h": 500,
+  "w": 500,
+  "widths": []
+ },
+ "icon-instagram-sm": {
+  "h": 2000,
+  "w": 2000,
+  "widths": []
+ },
+ "logo-footer": {
+  "h": 170,
+  "w": 590,
+  "widths": []
+ },
+ "logo-stacked": {
+  "h": 500,
+  "w": 500,
+  "widths": []
+ },
+ "logo-wide": {
+  "h": 170,
+  "w": 590,
+  "widths": []
+ },
+ "service-contracting": {
+  "h": 1365,
+  "w": 2048,
+  "widths": [
+   600,
+   1000
+  ]
+ },
+ "service-design": {
+  "h": 2832,
+  "w": 4240,
+  "widths": [
+   600,
+   1000
+  ]
+ },
+ "service-styling": {
+  "h": 1364,
+  "w": 2048,
+  "widths": [
+   600,
+   1000
+  ]
+ }
+}

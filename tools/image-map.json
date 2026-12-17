@@ -1,0 +1,18 @@
+{
+ "hero-1": {"src": "fpGkjEUpTz0n3KUOQju7OVwBBBY.jpg", "widths": [800, 1600, 2400], "jpg": 1200},
+ "hero-2": {"src": "9FqdWyUMb8IyY29dwMEqindvZtQ.jpg", "widths": [800, 1600, 2400]},
+ "hero-3": {"src": "we0UpTFSXIb6YXppHP6g7h5I.png", "widths": [800, 1600, 2400]},
+ "hero-4": {"src": "mxpErMHJxkf3OI47gZHI8OvriBQ.jpg", "widths": [800, 1600, 2400]},
+ "hero-5": {"src": "HUV6FqXn5UzDNl0WQCZdvQbeQDY.jpg", "widths": [800, 1600, 2400]},
+ "service-design": {"src": "aY8M2KgbDWiT1LWlyOKEA59fVBA.jpg", "widths": [600, 1000]},
+ "service-contracting": {"src": "aaJZXVchVAD8tVmn5D9yhPwux6E.jpg", "widths": [600, 1000]},
+ "service-styling": {"src": "RrxENyyINrD1o84IwSDx05Qldhc.jpg", "widths": [600, 1000]},
+ "about-home": {"src": "Ng8qoOGlZhMfgPodxq6Jj68uiA.jpg", "widths": [700, 1200]},
+ "logo-wide": {"src": "1sE0hOsbJ1QRomtJBFW5EOlqy3E.png", "widths": [], "png": 590, "alpha": true},
+ "logo-stacked": {"src": "ohRI6YARCX3VWgnhll0d9aKqJb8.png", "widths": [], "png": 500, "alpha": true},
+ "logo-footer": {"src": "jSkXycInNM7sXfghXkrhP1ZDjE.png", "widths": [], "png": 590, "alpha": true},
+ "icon-facebook-sm": {"src": "zVQRBxBSEa3MbkjA8PlIS0cvIcY.png", "widths": [], "png": 96, "alpha": true},
+ "icon-instagram-sm": {"src": "JFOWji9MU77qGROviGBUI058c.png", "widths": [], "png": 96, "alpha": true},
+ "icon-instagram": {"src": "6S442qibZxKUvmIrT3N7SozIP4.png", "widths": [], "png": 150, "alpha": true},
+ "icon-facebook": {"src": "bI0TiB37zmDjy728GaXAigtykNs.png", "widths": [], "png": 150, "alpha": true}
+}

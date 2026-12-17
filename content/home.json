@@ -1,0 +1,32 @@
+{
+  "title": "Interior Designer & Remodeling in Fort Wayne, IN | Hartzog Interiors",
+  "description": "Hartzog Interiors is a full-service interior design firm in Fort Wayne, Indiana. Design, project management and styling for remodels, kitchens, custom cabinetry and lake homes.",
+  "ogImage": "/img/hero-1-1200.jpg",
+  "hero": [
+    { "img": "hero-1", "alt": "Downtown Fort Wayne condo kitchen with a marble waterfall island, oak cabinetry and black arched doorways" },
+    { "img": "hero-2", "alt": "Hartzog Interiors project: finished living space" },
+    { "img": "hero-3", "alt": "Hartzog Interiors project: custom interior design" },
+    { "img": "hero-4", "alt": "Hartzog Interiors project: remodeled interior" },
+    { "img": "hero-5", "alt": "Hartzog Interiors project: styled home interior" }
+  ],
+  "intro": {
+    "heading": "Interior Design and Remodeling in Fort Wayne, Indiana",
+    "text": "Design, project management and styling under one roof, for remodels, custom cabinetry and lake homes across northeast Indiana."
+  },
+  "services": {
+    "heading": "Services",
+    "tiles": [
+      { "label": "Design", "img": "service-design", "href": "/services", "alt": "Living room designed by Hartzog Interiors with a fluted fireplace wall" },
+      { "label": "Contracting", "img": "service-contracting", "href": "/services", "alt": "Condo sitting area with custom built-in cabinetry managed by Hartzog Interiors" },
+      { "label": "Styling", "img": "service-styling", "href": "/services", "alt": "Styled living room with a black stone fireplace and white sectional" }
+    ]
+  },
+  "about": {
+    "heading": "About",
+    "subheading": "Beautiful design is intentional",
+    "text": "With over 20 years of experience, we offer full interior design services from small to large scale projects, from providing custom furnishings to home remodeling and new builds. Our designs are carefully tailored to each client’s space and style, creating an aesthetic that is modern yet timeless, unique, and inviting.",
+    "button": { "label": "More About Us", "href": "/about" },
+    "img": "about-home",
+    "alt": "Kitchen and dining space designed by Hartzog Interiors with a statement chandelier"
+  }
+}
