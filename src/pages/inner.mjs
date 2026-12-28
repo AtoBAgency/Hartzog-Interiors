@@ -237,7 +237,7 @@ export function article({ content: c, meta, projects, kind }) {
   ${textSections(c.sections, meta)}
   ${c.includes ? `<div class="includes"><h2>What is included</h2><ul>${c.includes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${cta()}</div>` : cta()}
 </section>
-${related(list, meta, kind === "service" ? "Related projects" : "Projects in this area")}
+${related(list, meta, "Projects")}
 ${c.faq ? faqBlock(c.faq) : ""}`;
 }
 
