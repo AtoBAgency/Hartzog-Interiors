@@ -28,6 +28,7 @@ export default function home({ content: c, meta }) {
 <section class="intro">
   <h1>${esc(c.intro.heading)}</h1>
   <p>${esc(c.intro.text)}</p>
+  ${c.serviceLinks ? `<p class="intro-links">${c.serviceLinks.map((l) => `<a href="${l.href}">${esc(l.label)}</a>`).join("")}</p>` : ""}
 </section>
 
 <section class="services">

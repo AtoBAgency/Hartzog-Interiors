@@ -516,3 +516,7 @@ body.inner { background: #fff; }
 .where-band { max-width: none; margin: 0; padding: 26px 20px; text-align: center; background: #fff; }
 .where-band a { margin-left: 16px; }
 @media (max-width: 809px) { .where { padding: 0 20px; } .where-band { padding: 22px 20px; } }
+
+.intro-links { margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
+.intro-links a { font-family: var(--display); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #575757; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+.intro-links a:hover { color: var(--rule); }

@@ -314,7 +314,7 @@
 
   // ---------- form pieces ----------
   var LABELS = { title: "Search title (the blue link in Google)", description: "Search description (the text under it in Google)", h: "Heading", p: "Paragraphs", q: "Question", a: "Answer", intro: "Introduction", text: "Text", bio: "About them", teamHeading: "Team heading", sideHeading: "Side heading", connectHeading: "Connect heading", empty: "Message when there are no posts", showRates: "Show the rates on the Investment page" };
-  var SKIP = { img: 1, hero: 1, cover: 1, alt: 1, heroAlt: 1, href: 1, slug: 1, id: 1, links: 1, tags: 1, ogImage: 1, projects: 1, rows: 1, ratios: 1, nav: 1, showRates: 1 };
+  var SKIP = { serviceLinks: 1, img: 1, hero: 1, cover: 1, alt: 1, heroAlt: 1, href: 1, slug: 1, id: 1, links: 1, tags: 1, ogImage: 1, projects: 1, rows: 1, ratios: 1, nav: 1, showRates: 1 };
   var LONG = { text: 1, intro: 1, bio: 1, a: 1, lead: 1, description: 1, summary: 1, message: 1 };
   function pretty(k) { return LABELS[k] || k.replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); }); }
   function changed() { updateStatus(); }
@@ -667,6 +667,7 @@
 
   V.settings = function () {
     var s = S.data.site;
+    if (!s.tracking) s.tracking = { googleAds: "", metaPixel: "" };
     return [
       h("div", { class: "card" }, h("h2", { text: "Announcement bar" }),
         h("p", { class: "hint", style: "margin-bottom:12px", text: "A thin bar across the top of every page. Good for a closure, an event or a short notice." }),
@@ -674,6 +675,10 @@
         field(s.announcement, "text", "Message", { long: false }),
         h("div", { class: "row2" }, field(s.announcement, "linkLabel", "Link words (optional)", { long: false, placeholder: "Learn more" }), field(s.announcement, "href", "Link address (optional)", { long: false, placeholder: "/contact" }))),
       h("div", { class: "card" }, h("h2", { text: "Social links" }), field(s.social, "facebook", "Facebook", { long: false }), field(s.social, "instagram", "Instagram", { long: false })),
+      h("div", { class: "card" }, h("h2", { text: "Advertising tags" }),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "Set by House Edge Marketing. These let Google Ads and Facebook/Instagram ads measure enquiries and show ads to past visitors. Leave empty if you are not running ads." }),
+        field(s.tracking, "googleAds", "Google Ads tag ID", { long: false, placeholder: "AW-123456789" }),
+        field(s.tracking, "metaPixel", "Meta (Facebook) pixel ID", { long: false, placeholder: "123456789012345" })),
       h("div", { class: "card" }, h("h2", { text: "Footer" }), field(s, "copyright", "Copyright line", { long: false })),
       h("div", { class: "card" }, h("h2", { text: "Your sign-in" }), h("p", { text: "Signed in as " + ((S.session && S.session.email) || "") + "." }),
         h("p", { class: "hint", text: "To change your password, sign out and choose \"Forgot your password?\" on the sign-in screen." })),

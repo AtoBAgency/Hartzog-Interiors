@@ -52,6 +52,10 @@ function businessJsonLd(site) {
     ],
     areaServed: [{ "@type": "City", name: "Fort Wayne" }, { "@type": "AdministrativeArea", name: "Northeast Indiana" }],
     sameAs: [site.social.facebook, site.social.instagram.split("?")[0]],
+    founder: { "@type": "Person", name: site.founder },
+    foundingDate: site.founded,
+    hasMap: site.mapsUrl,
+    knowsAbout: ["Interior design", "Home remodeling", "Kitchen remodeling", "Bathroom remodeling", "Custom cabinetry", "Lake home design", "Home furnishing and styling"],
   };
 }
 
@@ -101,7 +105,7 @@ function connectSection(site) {
 </section>`;
 }
 
-export function page({ site, meta, path, title, description, ogImage, body, jsonLd = [], bodyClass = "", header = "inner", connect = true, noindex = false }) {
+export function page({ site, meta, path, title, description, ogImage, body, jsonLd = [], bodyClass = "", header = "inner", connect = true, noindex = false, lead = false }) {
   const canonical = site.url + (path === "/" ? "/" : path);
   const og = site.url + (ogImage || "/img/hero-1-1200.jpg");
   const ld = [businessJsonLd(site), ...jsonLd];
@@ -127,6 +131,9 @@ export function page({ site, meta, path, title, description, ogImage, body, json
   <nav class="bar-nav" id="site-nav" aria-label="Main">${navInner}</nav>
 </header>`;
   const year = new Date().getFullYear();
+  const clean = (v) => String(v || "").replace(/[^A-Za-z0-9-]/g, "");
+  const ads = clean(site.tracking && site.tracking.googleAds);
+  const pixel = clean(site.tracking && site.tracking.metaPixel);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -151,7 +158,8 @@ export function page({ site, meta, path, title, description, ogImage, body, json
 <link rel="stylesheet" href="/css/site.css">
 ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join("\n")}
 <script async src="https://www.googletagmanager.com/gtag/js?id=${site.ga4}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.ga4}');</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.ga4}');${ads ? `gtag('config','${ads}');` : ""}${lead ? "gtag('event','generate_lead',{form_name:'contact'});" : ""}</script>${pixel ? `
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${pixel}');fbq('track','PageView');${lead ? "fbq('track','Lead');" : ""}</script>` : ""}
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
 <a class="skip" href="#main">Skip to content</a>

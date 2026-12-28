@@ -1,6 +1,15 @@
 // Hartzog Interiors — small behaviours: phone menu and the home slideshow.
 (function () {
   if (/(invite|recovery|confirmation|email_change)_token=/.test(location.hash) && location.pathname.indexOf("/admin") !== 0) { location.replace("/admin/" + location.hash); return; }
+  // Count taps on the phone number and email as events in Google Analytics (and Meta, when set up).
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="mailto:"]');
+    if (!a) return;
+    var kind = a.getAttribute("href").indexOf("tel:") === 0 ? "phone_click" : "email_click";
+    if (window.gtag) gtag("event", kind, { link_url: a.getAttribute("href") });
+    if (window.fbq && kind === "phone_click") fbq("track", "Contact");
+  });
+
   var toggle = document.querySelector(".menu-toggle");
   var nav = document.getElementById("site-nav");
   if (toggle && nav) {

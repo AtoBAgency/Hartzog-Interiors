@@ -227,7 +227,7 @@ function related(list, meta, heading) {
 }
 
 // Service and area pages share one layout.
-export function article({ content: c, meta, projects, kind }) {
+export function article({ content: c, meta, projects, kind, services = [] }) {
   const list =
     kind === "service"
       ? projects.filter((p) => (p.tags || []).includes(c.slug)).slice(0, 6)
@@ -239,6 +239,7 @@ export function article({ content: c, meta, projects, kind }) {
   ${c.slug === "lake-home-design" ? `<p class="where"><a href="/areas/northern-indiana-lakes">See where we work on the northern Indiana lakes</a></p>` : ""}
   ${c.includes ? `<div class="includes"><h2>What is included</h2><ul>${c.includes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${cta()}</div>` : cta()}
 </section>
+${c.serviceLinks && services.length ? `<p class="where where-band">What we do here: ${services.map((s) => `<a href="/services/${s.slug}">${esc(s.nav)}</a>`).join("")}</p>` : ""}
 ${related(list, meta, "Projects")}
 ${c.faq ? faqBlock(c.faq) : ""}`;
 }

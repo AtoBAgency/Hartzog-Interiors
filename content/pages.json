@@ -1,12 +1,12 @@
 {
  "work": {
-  "title": "Interior Design Portfolio | Fort Wayne Remodels & Lake Homes | Hartzog Interiors",
-  "description": "See remodels, kitchens, lower levels and lake homes designed by Hartzog Interiors across Fort Wayne and northeast Indiana, including Lake Wawasee and Crooked Lake.",
+  "title": "Interior Design Portfolio, Fort Wayne | Hartzog Interiors",
+  "description": "Remodels, kitchens, lower levels and lake homes designed by Hartzog Interiors in Fort Wayne and northeast Indiana, including Lake Wawasee and Crooked Lake.",
   "heading": "Our Work",
   "intro": "From full home transformations to thoughtfully designed spaces, our portfolio showcases the range of what we do. Each space is crafted with intention—balancing timeless design with how our clients live."
  },
  "services": {
-  "title": "Interior Design, Contracting & Styling Services | Hartzog Interiors, Fort Wayne",
+  "title": "Interior Design & Remodeling Services | Hartzog Interiors",
   "description": "Full home design, custom cabinetry, project management, remodeling and complete styling from Hartzog Interiors in Fort Wayne, Indiana.",
   "heading": "Our Services",
   "intro": "From first concept to final styling, we offer a full range of services designed to bring your vision to life. Whether you're building new, renovating, or simply refreshing a space, our team guides you through every decision with expertise and care.",
@@ -45,10 +45,10 @@
    {
     "id": "contracting",
     "heading": "Contracting",
-    "text": "We work with the top trade partners on our remodel and new build projects. This collaboration guarantees that each element of your home is meticulously designed and executed with expert skill, providing unmatched quality customized to match your vision.",
+    "text": "We work with the top trade partners on our remodeling projects. This collaboration guarantees that each element of your home is meticulously designed and executed with expert skill, providing unmatched quality customized to match your vision.",
     "items": [
      "Full Project Management",
-     "Remodeling & New Home Construction",
+     "Home Remodeling",
      "Trade Partner Coordination",
      "Timeline & Budget Management"
     ],
@@ -107,7 +107,7 @@
   "alt": "The Hartzog Interiors studio in Fort Wayne",
   "paragraphs": [
    "Headquartered in the heart of Fort Wayne and nationally available, we are an innovative full-service design company with over 20 years of experience. Founded by Katie Hartzog in 2009, we quickly became the premier design firm in the region shaping timeless, approachable, functional, yet luxurious spaces.",
-   "Our team takes on small to large scale projects ranging from providing accessories and custom window treatments to home remodeling and new builds. We work directly with our trade partners, architects, developers, builders, and contractors on projects to achieve the perfect custom design for each client.",
+   "Our team takes on small to large scale projects ranging from providing accessories and custom window treatments to whole-home remodeling. We work directly with our trade partners, architects, developers, builders, and contractors on projects to achieve the perfect custom design for each client.",
    "Our approach to luxury is grounded in elevating everyday moments through sophisticated materials, curated finishes, and purposeful planning. Above all, we value trust, professionalism, and a seamless experience, guiding each project with meticulous attention to detail."
   ],
   "teamHeading": "Meet the Team",
@@ -142,7 +142,7 @@
   ]
  },
  "contact": {
-  "title": "Contact Hartzog Interiors | Schedule a Design Consultation in Fort Wayne",
+  "title": "Contact Hartzog Interiors | Fort Wayne Interior Designer",
   "description": "Contact Hartzog Interiors at (260) 218-8224 or info@hartzoginteriors.com to schedule a consultation. 1116 East State Blvd, Fort Wayne, IN 46805.",
   "heading": "Contact Us",
   "intro": "Whether you're planning a full renovation, refreshing a single room, or just exploring ideas, we'd love to hear from you. Reach out to schedule a consultation or discuss how Hartzog Interiors can bring your vision to life."
@@ -270,7 +270,7 @@
   {
    "slug": "whole-home-remodels",
    "nav": "Whole-Home Remodels",
-   "title": "Whole-Home Remodeling & Interior Design in Fort Wayne | Hartzog Interiors",
+   "title": "Whole-Home Remodeling in Fort Wayne | Hartzog Interiors",
    "description": "Whole-home remodels designed and managed by Hartzog Interiors in Fort Wayne, Indiana: one team for design, project management and furnishing.",
    "heading": "Whole-Home Remodels",
    "intro": "One team to design your home, manage the remodel and furnish it when the work is done.",
@@ -319,7 +319,7 @@
   {
    "slug": "kitchen-remodels",
    "nav": "Kitchen Remodels",
-   "title": "Kitchen Remodeling & Kitchen Design in Fort Wayne | Hartzog Interiors",
+   "title": "Kitchen Remodeling in Fort Wayne | Hartzog Interiors",
    "description": "Kitchen remodels by Hartzog Interiors in Fort Wayne: layout, custom cabinetry, stone, tile and lighting, designed and managed by one team.",
    "heading": "Kitchen Remodels",
    "intro": "Kitchens designed around how you cook, gather and live, then managed through to the last detail.",
@@ -368,7 +368,7 @@
   {
    "slug": "bathroom-remodels",
    "nav": "Bathroom Remodels",
-   "title": "Bathroom Remodeling & Bath Design in Fort Wayne | Hartzog Interiors",
+   "title": "Bathroom Remodeling in Fort Wayne | Hartzog Interiors",
    "description": "Bathroom remodels by Hartzog Interiors in Fort Wayne: tile, vanities, showers and lighting designed as one room and managed through installation.",
    "heading": "Bathroom Remodels",
    "intro": "From powder rooms to primary baths, designed with the tile, stone and lighting that make them feel finished.",
@@ -417,7 +417,7 @@
   {
    "slug": "lower-level-remodels",
    "nav": "Lower Levels",
-   "title": "Lower Level & Basement Bar Design in Fort Wayne | Hartzog Interiors",
+   "title": "Basement & Lower Level Design, Fort Wayne | Hartzog Interiors",
    "description": "Lower level remodels by Hartzog Interiors in Fort Wayne: bars, lounges and entertaining spaces with custom cabinetry and lighting.",
    "heading": "Lower Level Remodels",
    "intro": "Bars, lounges and entertaining spaces that feel like a destination in your own home.",
@@ -465,7 +465,7 @@
   {
    "slug": "custom-cabinetry",
    "nav": "Custom Cabinetry",
-   "title": "Custom Cabinetry & Built-Ins Design in Fort Wayne | Hartzog Interiors",
+   "title": "Custom Cabinetry Design in Fort Wayne | Hartzog Interiors",
    "description": "Custom cabinetry and built-ins designed by Hartzog Interiors in Fort Wayne: kitchens, dressing rooms, bars, display shelving and more.",
    "heading": "Custom Cabinetry & Built-Ins",
    "intro": "Cabinetry designed for the room it lives in: kitchens, dressing rooms, bars, libraries and display walls.",
@@ -513,7 +513,7 @@
   {
    "slug": "lake-home-design",
    "nav": "Lake Homes",
-   "title": "Lake Home Interior Design in Northern Indiana | Hartzog Interiors",
+   "title": "Lake Home Interior Design, Northern Indiana | Hartzog Interiors",
    "description": "Lake home design by Hartzog Interiors: remodels, kitchens, porches and furnishings for homes on Lake Wawasee, Crooked Lake and other northern Indiana lakes.",
    "heading": "Lake Home Design",
    "intro": "Homes on the water, designed for the view, the guests and the way a lake house is really used.",
@@ -561,7 +561,7 @@
   {
    "slug": "furnishing-styling",
    "nav": "Furnishing & Styling",
-   "title": "Home Furnishing, Window Treatments & Styling in Fort Wayne | Hartzog Interiors",
+   "title": "Home Furnishing & Styling in Fort Wayne | Hartzog Interiors",
    "description": "Furnishing and styling by Hartzog Interiors in Fort Wayne: custom furniture, window treatments, rugs, art and accessories, sourced and installed.",
    "heading": "Furnishing & Styling",
    "intro": "Furniture, window treatments, art and accessories, sourced for your home and installed by our team.",
@@ -612,7 +612,7 @@
    "slug": "fort-wayne",
    "nav": "Fort Wayne",
    "title": "Interior Designer in Fort Wayne, Indiana | Hartzog Interiors",
-   "description": "Hartzog Interiors is a full-service interior design firm headquartered at 1116 East State Blvd in Fort Wayne, Indiana, serving homeowners across the city since 2009.",
+   "description": "Hartzog Interiors is a full-service interior design firm at 1116 East State Blvd in Fort Wayne, Indiana, designing and managing remodels since 2009.",
    "heading": "Interior Design in Fort Wayne",
    "intro": "Headquartered on East State Boulevard, designing and managing remodels across Fort Wayne since 2009.",
    "hero": "downtown-condo-13",
@@ -639,12 +639,27 @@
     "forest-park-blvd",
     "forest-park-blvd-2",
     "buckingham"
-   ]
+   ],
+   "faq": [
+    {
+     "q": "Where is your Fort Wayne studio?",
+     "a": "Our studio is at 1116 East State Blvd, Fort Wayne, Indiana 46805. We are open Monday through Friday, 9am to 5pm."
+    },
+    {
+     "q": "Do you work outside Fort Wayne?",
+     "a": "Yes. We work across northeast Indiana, including the lakes, and are available nationally."
+    },
+    {
+     "q": "What size of project do you take on?",
+     "a": "Small to large scale projects, from a single room to a whole home."
+    }
+   ],
+   "serviceLinks": true
   },
   {
    "slug": "northern-indiana-lakes",
    "nav": "Northern Indiana Lakes",
-   "title": "Interior Designer for Lake Wawasee & Northern Indiana Lake Homes | Hartzog Interiors",
+   "title": "Lake Wawasee Interior Designer | Hartzog Interiors",
    "description": "Hartzog Interiors designs, remodels and furnishes lake homes on Lake Wawasee, Crooked Lake and other northern Indiana lakes.",
    "heading": "Northern Indiana Lakes",
    "intro": "Lake homes on Wawasee, Crooked Lake and beyond, designed and furnished by a Fort Wayne team.",
@@ -669,7 +684,22 @@
    "projects": [
     "lake-wawasee",
     "crooked-lake"
-   ]
+   ],
+   "faq": [
+    {
+     "q": "Which lakes do you work on?",
+     "a": "Our portfolio includes homes on Lake Wawasee and Crooked Lake. Tell us where your home is and we will let you know if we can take it on."
+    },
+    {
+     "q": "Can you manage the project while we are away?",
+     "a": "Yes. Our project manager coordinates the trade partners, deliveries and installation on site."
+    },
+    {
+     "q": "Do you furnish lake homes as well as remodel them?",
+     "a": "Yes. We design the remodel, manage the work and furnish the home, including furniture, window treatments and styling."
+    }
+   ],
+   "serviceLinks": true
   }
  ],
  "process": {
@@ -700,7 +730,7 @@
   "alt": "The Hartzog Interiors studio"
  },
  "investment": {
-  "title": "Investment: What an Interior Design Project Costs | Hartzog Interiors",
+  "title": "Interior Design Cost & Fees | Hartzog Interiors",
   "description": "How Hartzog Interiors approaches project budgets: what shapes the cost of a remodel or furnishing project, and how design fees work.",
   "heading": "Investment",
   "intro": "Every project is tailored to its scope, so the investment is too. Here is what shapes it and how we work with your budget.",
@@ -729,7 +759,7 @@
   "showRates": false
  },
  "questions": {
-  "title": "Questions About Working With an Interior Designer | Hartzog Interiors",
+  "title": "Interior Designer FAQ, Fort Wayne | Hartzog Interiors",
   "description": "Answers to common questions about Hartzog Interiors: what we do, where we work, how the process runs and how to get started.",
   "heading": "Questions",
   "intro": "What people ask before they call.",
