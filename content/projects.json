@@ -1,0 +1,638 @@
+{
+ "projects": [
+  {
+   "slug": "downtown-condo",
+   "title": "Downtown Condo",
+   "cover": "cover-downtown-condo",
+   "rows": [
+    [
+     "downtown-condo-01"
+    ],
+    [
+     "downtown-condo-02",
+     "downtown-condo-03",
+     "downtown-condo-04"
+    ],
+    [
+     "downtown-condo-05",
+     "downtown-condo-06"
+    ],
+    [
+     "downtown-condo-07"
+    ],
+    [
+     "downtown-condo-08",
+     "downtown-condo-09"
+    ],
+    [
+     "downtown-condo-10"
+    ],
+    [
+     "downtown-condo-11",
+     "downtown-condo-12",
+     "downtown-condo-13"
+    ],
+    [
+     "downtown-condo-14"
+    ]
+   ],
+   "ratios": [
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5,
+     1.5
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.505,
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ]
+   ]
+  },
+  {
+   "slug": "scotia",
+   "title": "Scotia",
+   "cover": "cover-scotia",
+   "rows": [
+    [
+     "scotia-01"
+    ],
+    [
+     "scotia-02",
+     "scotia-03",
+     "scotia-04"
+    ],
+    [
+     "scotia-05",
+     "scotia-06"
+    ],
+    [
+     "scotia-07"
+    ],
+    [
+     "scotia-08",
+     "scotia-09"
+    ]
+   ],
+   "ratios": [
+    [
+     1.501
+    ],
+    [
+     0.666,
+     0.666,
+     0.666
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5
+    ]
+   ]
+  },
+  {
+   "slug": "lake-wawasee",
+   "title": "Lake Wawasee",
+   "cover": "cover-lake-wawasee",
+   "rows": [
+    [
+     "lake-wawasee-01"
+    ],
+    [
+     "lake-wawasee-02",
+     "lake-wawasee-03",
+     "lake-wawasee-04"
+    ],
+    [
+     "lake-wawasee-05",
+     "lake-wawasee-06"
+    ],
+    [
+     "lake-wawasee-07"
+    ],
+    [
+     "lake-wawasee-08",
+     "lake-wawasee-09"
+    ],
+    [
+     "lake-wawasee-10"
+    ],
+    [
+     "lake-wawasee-11",
+     "lake-wawasee-12",
+     "lake-wawasee-13"
+    ],
+    [
+     "lake-wawasee-14"
+    ]
+   ],
+   "ratios": [
+    [
+     1.333
+    ],
+    [
+     1.5,
+     1.5,
+     1.53
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5,
+     1.5
+    ],
+    [
+     1.359
+    ]
+   ]
+  },
+  {
+   "slug": "buckingham",
+   "title": "Buckingham",
+   "cover": "cover-buckingham",
+   "rows": [
+    [
+     "buckingham-01"
+    ],
+    [
+     "buckingham-02",
+     "buckingham-03",
+     "buckingham-04"
+    ],
+    [
+     "buckingham-05",
+     "buckingham-06"
+    ],
+    [
+     "buckingham-07"
+    ],
+    [
+     "buckingham-08",
+     "buckingham-09"
+    ],
+    [
+     "buckingham-10"
+    ],
+    [
+     "buckingham-11",
+     "buckingham-12",
+     "buckingham-13"
+    ]
+   ],
+   "ratios": [
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5,
+     1.5
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     0.665,
+     0.665,
+     0.666
+    ]
+   ]
+  },
+  {
+   "slug": "chestnut-hills-lower-level",
+   "title": "Chestnut Hills Lower Level",
+   "cover": "cover-chestnut-hills-lower-level",
+   "rows": [
+    [
+     "chestnut-hills-lower-level-01"
+    ],
+    [
+     "chestnut-hills-lower-level-02",
+     "chestnut-hills-lower-level-03",
+     "chestnut-hills-lower-level-04"
+    ],
+    [
+     "chestnut-hills-lower-level-05",
+     "chestnut-hills-lower-level-06"
+    ]
+   ],
+   "ratios": [
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5,
+     1.5
+    ],
+    [
+     1.5,
+     1.5
+    ]
+   ]
+  },
+  {
+   "slug": "aboite-center-great-room",
+   "title": "Aboite Center Great Room",
+   "cover": "cover-aboite-center-great-room",
+   "rows": [
+    [
+     "aboite-center-great-room-01"
+    ],
+    [
+     "aboite-center-great-room-02",
+     "aboite-center-great-room-03",
+     "aboite-center-great-room-04"
+    ],
+    [
+     "aboite-center-great-room-05",
+     "aboite-center-great-room-06"
+    ]
+   ],
+   "ratios": [
+    [
+     1.501
+    ],
+    [
+     0.666,
+     0.666,
+     0.522
+    ],
+    [
+     1.5,
+     1.5
+    ]
+   ]
+  },
+  {
+   "slug": "liberty-mills",
+   "title": "Liberty Mills",
+   "cover": "cover-liberty-mills",
+   "rows": [
+    [
+     "liberty-mills-01"
+    ],
+    [
+     "liberty-mills-02",
+     "liberty-mills-03",
+     "liberty-mills-04"
+    ],
+    [
+     "liberty-mills-05",
+     "liberty-mills-06"
+    ],
+    [
+     "liberty-mills-07"
+    ],
+    [
+     "liberty-mills-08",
+     "liberty-mills-09"
+    ],
+    [
+     "liberty-mills-10"
+    ],
+    [
+     "liberty-mills-11",
+     "liberty-mills-12",
+     "liberty-mills-13"
+    ],
+    [
+     "liberty-mills-14"
+    ]
+   ],
+   "ratios": [
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5,
+     1.5
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5,
+     1.5
+    ],
+    [
+     0.667
+    ]
+   ]
+  },
+  {
+   "slug": "crooked-lake",
+   "title": "Crooked Lake",
+   "cover": "cover-crooked-lake",
+   "rows": [
+    [
+     "crooked-lake-01"
+    ],
+    [
+     "crooked-lake-02",
+     "crooked-lake-03",
+     "crooked-lake-04"
+    ],
+    [
+     "crooked-lake-05",
+     "crooked-lake-06"
+    ],
+    [
+     "crooked-lake-07"
+    ]
+   ],
+   "ratios": [
+    [
+     1.332
+    ],
+    [
+     1.332,
+     1.332,
+     1.332
+    ],
+    [
+     1.332,
+     1.332
+    ],
+    [
+     1.332
+    ]
+   ]
+  },
+  {
+   "slug": "forest-park-blvd-2",
+   "title": "Lakeside",
+   "cover": "cover-forest-park-blvd-2",
+   "rows": [
+    [
+     "forest-park-blvd-2-01"
+    ],
+    [
+     "forest-park-blvd-2-02",
+     "forest-park-blvd-2-03",
+     "forest-park-blvd-2-04"
+    ],
+    [
+     "forest-park-blvd-2-05",
+     "forest-park-blvd-2-06"
+    ],
+    [
+     "forest-park-blvd-2-07"
+    ],
+    [
+     "forest-park-blvd-2-08"
+    ]
+   ],
+   "ratios": [
+    [
+     1.295
+    ],
+    [
+     1.5,
+     1.5,
+     1.42
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.501
+    ]
+   ]
+  },
+  {
+   "slug": "forest-park-blvd",
+   "title": "Forest Park Blvd",
+   "cover": "cover-forest-park-blvd",
+   "rows": [
+    [
+     "forest-park-blvd-01"
+    ],
+    [
+     "forest-park-blvd-02",
+     "forest-park-blvd-03",
+     "forest-park-blvd-04"
+    ],
+    [
+     "forest-park-blvd-05",
+     "forest-park-blvd-06"
+    ],
+    [
+     "forest-park-blvd-07"
+    ],
+    [
+     "forest-park-blvd-08",
+     "forest-park-blvd-09"
+    ],
+    [
+     "forest-park-blvd-10"
+    ],
+    [
+     "forest-park-blvd-11",
+     "forest-park-blvd-12",
+     "forest-park-blvd-13"
+    ],
+    [
+     "forest-park-blvd-14"
+    ]
+   ],
+   "ratios": [
+    [
+     1.497
+    ],
+    [
+     1.495,
+     1.495,
+     1.495
+    ],
+    [
+     1.497,
+     1.497
+    ],
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.502
+    ],
+    [
+     1.5,
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ]
+   ]
+  },
+  {
+   "slug": "hazelett",
+   "title": "Hazelett",
+   "cover": "cover-hazelett",
+   "rows": [
+    [
+     "hazelett-01"
+    ],
+    [
+     "hazelett-02",
+     "hazelett-03",
+     "hazelett-04"
+    ],
+    [
+     "hazelett-05",
+     "hazelett-06"
+    ],
+    [
+     "hazelett-07"
+    ],
+    [
+     "hazelett-08"
+    ],
+    [
+     "hazelett-09"
+    ]
+   ],
+   "ratios": [
+    [
+     1.501
+    ],
+    [
+     1.5,
+     1.5,
+     1.5
+    ],
+    [
+     1.5,
+     1.5
+    ],
+    [
+     1.501
+    ],
+    [
+     1.501
+    ],
+    [
+     1.501
+    ]
+   ]
+  },
+  {
+   "slug": "honeywell",
+   "title": "Honeywell",
+   "cover": "cover-honeywell",
+   "rows": [
+    [
+     "honeywell-01"
+    ],
+    [
+     "honeywell-02",
+     "honeywell-03",
+     "honeywell-04"
+    ],
+    [
+     "honeywell-05",
+     "honeywell-06"
+    ],
+    [
+     "honeywell-07"
+    ],
+    [
+     "honeywell-08",
+     "honeywell-09"
+    ]
+   ],
+   "ratios": [
+    [
+     0.668
+    ],
+    [
+     0.667,
+     0.666,
+     0.667
+    ],
+    [
+     0.668,
+     0.668
+    ],
+    [
+     1.497
+    ],
+    [
+     1.497,
+     1.497
+    ]
+   ]
+  }
+ ]
+}

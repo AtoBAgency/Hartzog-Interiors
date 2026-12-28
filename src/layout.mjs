@@ -39,6 +39,21 @@ function businessJsonLd(site) {
   };
 }
 
+export function contactForm() {
+  return `<form class="contact-form" name="contact" method="POST" action="/thank-you" data-netlify="true" netlify-honeypot="company-website">
+        <input type="hidden" name="form-name" value="contact">
+        <p class="hp" aria-hidden="true"><label>Leave this field empty <input name="company-website" tabindex="-1" autocomplete="off"></label></p>
+        <label><span>Name</span><input type="text" name="name" placeholder="Your name" autocomplete="name" required></label>
+        <label><span>Email</span><input type="email" name="email" placeholder="Email address" autocomplete="email" required></label>
+        <label><span>Phone Number</span><input type="tel" name="phone" placeholder="Phone Number" autocomplete="tel"></label>
+        <label><span>Address</span><input type="text" name="address" placeholder="Address of Project" autocomplete="street-address"></label>
+        <label><span>Budget</span><input type="text" name="budget" placeholder="$5000 - $10,000"></label>
+        <label><span>Subject</span><input type="text" name="subject" placeholder="Subject"></label>
+        <label class="full"><span>Message</span><textarea name="message" placeholder="Message" required></textarea></label>
+        <button type="submit">Submit</button>
+      </form>`;
+}
+
 function connectSection(site) {
   const a = site.address;
   return `
@@ -64,30 +79,37 @@ function connectSection(site) {
       <h2 class="display">${esc(site.connect.heading)}</h2>
       <div class="rule rule-center"></div>
       <p class="connect-intro">${esc(site.connect.intro)}</p>
-      <form class="contact-form" name="contact" method="POST" action="/thank-you" data-netlify="true" netlify-honeypot="company-website">
-        <input type="hidden" name="form-name" value="contact">
-        <p class="hp" aria-hidden="true"><label>Leave this field empty <input name="company-website" tabindex="-1" autocomplete="off"></label></p>
-        <label><span>Name</span><input type="text" name="name" placeholder="Your name" autocomplete="name" required></label>
-        <label><span>Email</span><input type="email" name="email" placeholder="Email address" autocomplete="email" required></label>
-        <label><span>Phone Number</span><input type="tel" name="phone" placeholder="Phone Number" autocomplete="tel"></label>
-        <label><span>Address</span><input type="text" name="address" placeholder="Address of Project" autocomplete="street-address"></label>
-        <label><span>Budget</span><input type="text" name="budget" placeholder="$5000 - $10,000"></label>
-        <label><span>Subject</span><input type="text" name="subject" placeholder="Subject"></label>
-        <label class="full"><span>Message</span><textarea name="message" placeholder="Message" required></textarea></label>
-        <button type="submit">Submit</button>
-      </form>
+      ${contactForm()}
     </div>
   </div>
 </section>`;
 }
 
-export function page({ site, meta, path, title, description, ogImage, body, jsonLd = [], bodyClass = "" }) {
+export function page({ site, meta, path, title, description, ogImage, body, jsonLd = [], bodyClass = "", header = "inner", connect = true, noindex = false }) {
   const canonical = site.url + (path === "/" ? "/" : path);
   const og = site.url + (ogImage || "/img/hero-1-1200.jpg");
   const ld = [businessJsonLd(site), ...jsonLd];
-  const nav = site.nav
-    .map((n) => `<a href="${n.href}"${path === n.href ? ' aria-current="page"' : ""}>${esc(n.label)}</a>`)
-    .join("");
+  const link = (n) => `<a href="${n.href}"${path === n.href || (n.href === "/work" && path.startsWith("/projects/")) ? ' aria-current="page"' : ""}>${esc(n.label)}</a>`;
+  const nav = site.nav.map(link).join("");
+  const navInner = site.navInner.map(link).join("");
+  const headerHtml = header === "home"
+    ? `<div class="topbar">
+  <div class="topbar-social">
+    <a href="${site.social.facebook}" target="_blank" rel="noopener" aria-label="Hartzog Interiors on Facebook"><img src="/img/icon-facebook-sm.png" width="24" height="24" alt=""></a>
+    <a href="${site.social.instagram}" target="_blank" rel="noopener" aria-label="Hartzog Interiors on Instagram"><img src="/img/icon-instagram-sm.png" width="24" height="24" alt=""></a>
+  </div>
+  <a class="topbar-contact" href="#contact">Contact Us</a>
+</div>
+<header class="site-header">
+  <a class="logo" href="/" aria-label="${esc(site.name)} home"><img src="/img/logo-wide.png" width="590" height="170" alt="${esc(site.name)}"></a>
+  <button class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+  <nav class="site-nav" id="site-nav" aria-label="Main">${nav}<a class="nav-contact" href="#contact">Contact Us</a></nav>
+</header>`
+    : `<header class="bar-header">
+  <a class="bar-logo" href="/" aria-label="${esc(site.name)} home"><img src="/img/logo-footer.png" width="590" height="170" alt="${esc(site.name)}"></a>
+  <button class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+  <nav class="bar-nav" id="site-nav" aria-label="Main">${navInner}</nav>
+</header>`;
   const year = new Date().getFullYear();
   return `<!DOCTYPE html>
 <html lang="en">
@@ -96,7 +118,7 @@ export function page({ site, meta, path, title, description, ogImage, body, json
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${canonical}">
+<link rel="canonical" href="${canonical}">${noindex ? '\n<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(title)}">
@@ -117,21 +139,10 @@ ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
 <a class="skip" href="#main">Skip to content</a>
-<div class="topbar">
-  <div class="topbar-social">
-    <a href="${site.social.facebook}" target="_blank" rel="noopener" aria-label="Hartzog Interiors on Facebook"><img src="/img/icon-facebook-sm.png" width="24" height="24" alt=""></a>
-    <a href="${site.social.instagram}" target="_blank" rel="noopener" aria-label="Hartzog Interiors on Instagram"><img src="/img/icon-instagram-sm.png" width="24" height="24" alt=""></a>
-  </div>
-  <a class="topbar-contact" href="#contact">Contact Us</a>
-</div>
-<header class="site-header">
-  <a class="logo" href="/" aria-label="${esc(site.name)} home"><img src="/img/logo-wide.png" width="590" height="170" alt="${esc(site.name)}"></a>
-  <button class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
-  <nav class="site-nav" id="site-nav" aria-label="Main">${nav}<a class="nav-contact" href="#contact">Contact Us</a></nav>
-</header>
+${headerHtml}
 <main id="main">
 ${body}
-${connectSection(site)}
+${connect ? connectSection(site) : ""}
 </main>
 <footer class="site-footer">
   <a class="footer-logo" href="/"><img src="/img/logo-footer.png" width="590" height="170" alt="${esc(site.name)}" loading="lazy"></a>

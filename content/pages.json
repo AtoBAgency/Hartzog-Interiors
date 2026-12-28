@@ -1,0 +1,227 @@
+{
+ "work": {
+  "title": "Interior Design Portfolio | Fort Wayne Remodels & Lake Homes | Hartzog Interiors",
+  "description": "See remodels, kitchens, lower levels and lake homes designed by Hartzog Interiors across Fort Wayne and northeast Indiana, including Lake Wawasee and Crooked Lake.",
+  "heading": "Our Work",
+  "intro": "From full home transformations to thoughtfully designed spaces, our portfolio showcases the range of what we do. Each space is crafted with intention—balancing timeless design with how our clients live."
+ },
+ "services": {
+  "title": "Interior Design, Contracting & Styling Services | Hartzog Interiors, Fort Wayne",
+  "description": "Full home design, custom cabinetry, project management, remodeling and complete styling from Hartzog Interiors in Fort Wayne, Indiana.",
+  "heading": "Our Services",
+  "intro": "From first concept to final styling, we offer a full range of services designed to bring your vision to life. Whether you're building new, renovating, or simply refreshing a space, our team guides you through every decision with expertise and care.",
+  "blocks": [
+   {
+    "id": "design",
+    "heading": "Design",
+    "text": "We specialize in projects ranging from small to large scale, from full home designs to kitchens, bathrooms, and living spaces. We work directly with architects, contractors, and trade partners to achieve modern designs that are timeless and functional in every home.",
+    "items": [
+     "Full Home Design",
+     "Custom Cabinetry & Built-In's",
+     "Space Specific Design",
+     "Space Planning & Layout Optimization"
+    ],
+    "img": "services-design",
+    "alt": "Kitchen sink wall with marble backsplash and oak cabinetry designed by Hartzog Interiors"
+   },
+   {
+    "id": "contracting",
+    "heading": "Contracting",
+    "text": "We work with the top trade partners on our remodel and new build projects. This collaboration guarantees that each element of your home is meticulously designed and executed with expert skill, providing unmatched quality customized to match your vision.",
+    "items": [
+     "Full Project Management",
+     "Remodeling & New Home Construction",
+     "Trade Partner Coordination",
+     "Timeline & Budget Management"
+    ],
+    "img": "services-contracting",
+    "alt": "Marble bathroom with a black freestanding tub, a remodel managed by Hartzog Interiors"
+   },
+   {
+    "id": "styling",
+    "heading": "Styling",
+    "text": "Our team specializes in curating designs customized to your style and preferences. After sourcing unique products our team will install every piece, from custom furniture, window treatments, rugs, accessories, wallpaper, artwork, and custom florals. We are passionate about creating truly custom spaces for every client.",
+    "items": [
+     "Furniture Selection & Sourcing",
+     "Textiles & Window Treatments",
+     "Art & Accessory Curation",
+     "Complete Installation & Styling"
+    ],
+    "img": "services-styling",
+    "alt": "Lit display shelving styled with ceramics by Hartzog Interiors"
+   }
+  ],
+  "button": {
+   "label": "Schedule A Consultation",
+   "href": "/contact"
+  }
+ },
+ "about": {
+  "title": "About Hartzog Interiors | Fort Wayne Interior Design Team",
+  "description": "Founded by Katie Hartzog in 2009, Hartzog Interiors is a full-service interior design firm in Fort Wayne, Indiana. Meet Katie, Mark, Kirsten and Jared.",
+  "heading": "About Us",
+  "intro": "At Hartzog Interiors our team is passionate about creating truly custom spaces for every client.",
+  "img": "about-studio",
+  "alt": "The Hartzog Interiors studio in Fort Wayne",
+  "paragraphs": [
+   "Headquartered in the heart of Fort Wayne and nationally available, we are an innovative full-service design company with over 20 years of experience. Founded by Katie Hartzog in 2009, we quickly became the premier design firm in the region shaping timeless, approachable, functional, yet luxurious spaces.",
+   "Our team takes on small to large scale projects ranging from providing accessories and custom window treatments to home remodeling and new builds. We work directly with our trade partners, architects, developers, builders, and contractors on projects to achieve the perfect custom design for each client.",
+   "Our approach to luxury is grounded in elevating everyday moments through sophisticated materials, curated finishes, and purposeful planning. Above all, we value trust, professionalism, and a seamless experience, guiding each project with meticulous attention to detail."
+  ],
+  "teamHeading": "Meet the Team",
+  "lead": {
+   "name": "Katie Hartzog",
+   "role": "Owner | Lead Designer",
+   "bio": [
+    "Meet Katie, Owner and Lead Designer of Hartzog Interiors. She brings over 20 years of design, contracting, and development experience together with a creative eye to deliver one-of-a kind living spaces for her clients.",
+    "Growing up in Fort Wayne, Katie was inspired to bring her affection for décor and design to the Fort Wayne market. After graduating with her degree in interior design and interning through college, she was hired by a local custom home builder and design studio where she worked for years before branching out to open her own business in 2009. Over the years she and the Hartzog Interiors team have delivered a number of full-scale residential projects in the Fort Wayne area and beyond. Katie has honed her skills to coordinate with a variety of experienced trade partners to create beautiful spaces for clients from construction to all of the finishing details."
+   ],
+   "img": "team-katie"
+  },
+  "team": [
+   {
+    "name": "Mark Hartzog",
+    "role": "Project Manager",
+    "img": "team-mark",
+    "bio": "Mark Hartzog is the Project Manager of Hartzog Interiors. He is our on-site project coordinator, and manages logistics, deliveries, and installation of project materials."
+   },
+   {
+    "name": "Kirsten Moore",
+    "role": "Business Manager",
+    "img": "team-kirsten",
+    "bio": "Kirsten Moore is our Business Manager. She assembles estimates and invoices, and orders all materials for our projects. She keeps us organized and on track!"
+   },
+   {
+    "name": "Jared Strand",
+    "role": "Junior Designer",
+    "img": "team-jared",
+    "bio": "Jared Strand is the Junior Designer on our team. He brings creativity and attention to detail to every project, helping shape spaces that feel both thoughtful and refined."
+   }
+  ]
+ },
+ "contact": {
+  "title": "Contact Hartzog Interiors | Schedule a Design Consultation in Fort Wayne",
+  "description": "Contact Hartzog Interiors at (260) 218-8224 or info@hartzoginteriors.com to schedule a consultation. 1116 East State Blvd, Fort Wayne, IN 46805.",
+  "heading": "Contact Us",
+  "intro": "Whether you're planning a full renovation, refreshing a single room, or just exploring ideas, we'd love to hear from you. Reach out to schedule a consultation or discuss how Hartzog Interiors can bring your vision to life."
+ },
+ "thankYou": {
+  "title": "Thank You | Hartzog Interiors",
+  "description": "Thank you for contacting Hartzog Interiors.",
+  "heading": "Thank You!",
+  "intro": "We've received your submission and will be in touch within 48 business hours. If you don’t hear from us, please reach out at info@hartzoginteriors.com or 260.218.8224.",
+  "gridHeading": "Portfolio"
+ },
+ "notFound": {
+  "title": "Page Not Found | Hartzog Interiors",
+  "description": "The page you were looking for cannot be found.",
+  "heading": "Page Not Found",
+  "intro": "We apologize for the inconvenience, but it appears that the page you were attempting to access cannot be found.",
+  "button": {
+   "label": "Go Home",
+   "href": "/"
+  }
+ },
+ "welcome": {
+  "title": "Welcome to Hartzog Interiors",
+  "description": "An introduction to working with Hartzog Interiors: our process, services, team and rates.",
+  "heading": "Welcome to Hartzog Interiors",
+  "intro": "We built our business on the belief that there is a difference between a house and a home, and we know that it's valuable to take the time to understand the needs of every client we work with. Our designs are carefully tailored to each client's space and style, creating an aesthetic that is timeless, unique, and inviting.",
+  "hero": "welcome-hero",
+  "heroAlt": "The Hartzog Interiors studio",
+  "process": {
+   "heading": "Our Process",
+   "text": "We pride ourselves on our comprehensive design process. From start to finish we take care of every detail: design, planning, contracting, project management, and all the behind-the-scenes details. There are a lot of moving parts in the management of a design project, and sometimes it can seem overwhelming. It is important to trust the process and know that we are making experienced decisions to fulfill the design vision for your space.",
+   "items": [
+    "Consultation",
+    "Concept & Design",
+    "Procurement & Project Management",
+    "Installation & Delivery"
+   ]
+  },
+  "photos": [
+   {
+    "img": "welcome-1",
+    "alt": "Bedroom designed by Hartzog Interiors"
+   },
+   {
+    "img": "welcome-2",
+    "alt": "Dining space designed by Hartzog Interiors"
+   },
+   {
+    "img": "welcome-3",
+    "alt": "Bathroom vanity designed by Hartzog Interiors"
+   }
+  ],
+  "services": {
+   "heading": "Our Services",
+   "text": "From first concept to final styling, we offer a full range of services designed to bring your vision to life. Whether you're building new, renovating, or simply refreshing a space, our team guides you through every decision with expertise and care.",
+   "items": [
+    "Design",
+    "Contracting",
+    "Styling"
+   ]
+  },
+  "teamHeading": "Meet the Team",
+  "lead": {
+   "name": "Katie Hartzog",
+   "role": "Owner | Lead Designer",
+   "bio": [
+    "Meet Katie, Owner and Lead Designer of Hartzog Interiors. She brings over 20 years of design, contracting, and development experience together with a creative eye to deliver one-of-a kind living spaces for her clients.",
+    "Growing up in Fort Wayne, Katie was inspired to bring her affection for décor and design to the Fort Wayne market. After graduating with her degree in interior design and interning through college, she was hired by a local custom home builder and design studio where she worked for years before branching out to open her own business in 2009. Over the years she and the Hartzog Interiors team have delivered a number of full-scale residential projects in the Fort Wayne area and beyond. Katie has honed her skills to coordinate with a variety of experienced trade partners to create beautiful spaces for clients from construction to all of the finishing details."
+   ],
+   "img": "team-katie-welcome"
+  },
+  "team": [
+   {
+    "name": "Mark Hartzog",
+    "role": "Project Manager",
+    "img": "team-mark",
+    "bio": "Mark Hartzog is the Project Manager of Hartzog Interiors. He is our on-site project coordinator, and manages logistics, deliveries, and installation of project materials."
+   },
+   {
+    "name": "Kirsten Moore",
+    "role": "Business Manager",
+    "img": "team-kirsten",
+    "bio": "Kirsten Moore is our Business Manager. She assembles estimates and invoices, and orders all materials for our projects. She keeps us organized and on track!"
+   },
+   {
+    "name": "Jared Strand",
+    "role": "Junior Designer",
+    "img": "team-jared",
+    "bio": "Jared Strand is the Junior Designer on our team. He brings creativity and attention to detail to every project, helping shape spaces that feel both thoughtful and refined."
+   }
+  ],
+  "rates": {
+   "heading": "Our Rates",
+   "text": "Our rates reflect the depth of expertise, detail, and full-service support we bring to every project. From initial concept through final installation, we provide thoughtful design, strategic coordination, and meticulous execution to ensure a seamless experience and exceptional result. Each investment is tailored to the scope and complexity of your project, allowing us to deliver elevated design, trusted trade partnerships, and refined styling that aligns beautifully with your vision and lifestyle.",
+   "items": [
+    {
+     "price": "$225",
+     "label": "Per Hour Lead Designer"
+    },
+    {
+     "price": "$125",
+     "label": "Per Hour Junior Designer"
+    },
+    {
+     "price": "$285",
+     "label": "Art & Window Treatment Installation"
+    },
+    {
+     "price": "$285",
+     "label": "Per Hour CAD/Renderings"
+    },
+    {
+     "price": "$150",
+     "label": "Per Hour Delivery & Installation"
+    },
+    {
+     "price": "Varies",
+     "label": "Design Consultation"
+    }
+   ]
+  },
+  "connectHeading": "Connect With Us"
+ }
+}
