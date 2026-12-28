@@ -1,97 +1,97 @@
 {
-  "name": "Hartzog Interiors",
-  "url": "https://hartzoginteriors.com",
-  "email": "info@hartzoginteriors.com",
-  "phone": "(260) 218-8224",
-  "phoneHref": "+12602188224",
-  "address": {
-    "street": "1116 East State Blvd",
-    "city": "Fort Wayne",
-    "state": "Indiana",
-    "stateCode": "IN",
-    "zip": "46805"
-  },
-  "geo": {
-    "lat": 41.0965519,
-    "lng": -85.1244811
-  },
-  "hours": {
-    "display": [
-      "Monday — Friday,",
-      "9am — 5pm EST"
-    ],
-    "opens": "09:00",
-    "closes": "17:00",
-    "days": [
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday"
-    ]
-  },
-  "social": {
-    "facebook": "https://www.facebook.com/HartzogInteriors/",
-    "instagram": "https://www.instagram.com/hartzoginteriors/?hl=en"
-  },
-  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Hartzog+Interiors+1116+E+State+Blvd+Fort+Wayne+IN+46805",
-  "ga4": "G-8W60DTLZB6",
-  "nav": [
-    {
-      "label": "Portfolio",
-      "href": "/work"
-    },
-    {
-      "label": "Services",
-      "href": "/services"
-    },
-    {
-      "label": "About",
-      "href": "/about"
-    }
+ "name": "Hartzog Interiors",
+ "url": "https://hartzoginteriors.com",
+ "email": "info@hartzoginteriors.com",
+ "phone": "(260) 218-8224",
+ "phoneHref": "+12602188224",
+ "address": {
+  "street": "1116 East State Blvd",
+  "city": "Fort Wayne",
+  "state": "Indiana",
+  "stateCode": "IN",
+  "zip": "46805"
+ },
+ "geo": {
+  "lat": 41.0965519,
+  "lng": -85.1244811
+ },
+ "hours": {
+  "display": [
+   "Monday — Friday,",
+   "9am — 5pm EST"
   ],
-  "copyright": "All rights Reserved | Hartzog Interiors",
-  "connect": {
-    "heading": "Let's Connect",
-    "intro": "Whether you're planning a full renovation, refreshing a single room, or just exploring ideas, we'd love to hear from you. Reach out to schedule a consultation or discuss how Hartzog Interiors can bring your vision to life.",
-    "sideHeading": "Catch us here"
+  "opens": "09:00",
+  "closes": "17:00",
+  "days": [
+   "Monday",
+   "Tuesday",
+   "Wednesday",
+   "Thursday",
+   "Friday"
+  ]
+ },
+ "social": {
+  "facebook": "https://www.facebook.com/HartzogInteriors/",
+  "instagram": "https://www.instagram.com/hartzoginteriors/?hl=en"
+ },
+ "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Hartzog+Interiors+1116+E+State+Blvd+Fort+Wayne+IN+46805",
+ "ga4": "G-8W60DTLZB6",
+ "nav": [
+  {
+   "label": "Portfolio",
+   "href": "/work"
   },
-  "navInner": [
-    {
-      "label": "Portfolio",
-      "href": "/work"
-    },
-    {
-      "label": "Services",
-      "href": "/services"
-    },
-    {
-      "label": "About",
-      "href": "/about"
-    },
-    {
-      "label": "Contact",
-      "href": "/contact"
-    }
-  ],
-  "footerLinks": [
-    {
-      "label": "Process",
-      "href": "/process"
-    },
-    {
-      "label": "Investment",
-      "href": "/investment"
-    },
-    {
-      "label": "Questions",
-      "href": "/questions"
-    }
-  ],
-  "announcement": {
-    "on": false,
-    "text": "",
-    "linkLabel": "",
-    "href": ""
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "About",
+   "href": "/about"
   }
+ ],
+ "copyright": "All rights Reserved | Hartzog Interiors 2027",
+ "connect": {
+  "heading": "Let's Connect",
+  "intro": "Whether you're planning a full renovation, refreshing a single room, or just exploring ideas, we'd love to hear from you. Reach out to schedule a consultation or discuss how Hartzog Interiors can bring your vision to life.",
+  "sideHeading": "Catch us here"
+ },
+ "navInner": [
+  {
+   "label": "Portfolio",
+   "href": "/work"
+  },
+  {
+   "label": "Services",
+   "href": "/services"
+  },
+  {
+   "label": "About",
+   "href": "/about"
+  },
+  {
+   "label": "Contact",
+   "href": "/contact"
+  }
+ ],
+ "footerLinks": [
+  {
+   "label": "Process",
+   "href": "/process"
+  },
+  {
+   "label": "Investment",
+   "href": "/investment"
+  },
+  {
+   "label": "Questions",
+   "href": "/questions"
+  }
+ ],
+ "announcement": {
+  "on": false,
+  "text": "",
+  "linkLabel": "",
+  "href": ""
+ }
 }
