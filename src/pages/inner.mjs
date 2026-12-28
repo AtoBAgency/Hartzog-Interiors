@@ -22,7 +22,7 @@ export function work({ content: c, meta, projects }) {
 <section class="work">${projectGrid(projects, meta)}</section>`;
 }
 
-export function services({ content: c, meta }) {
+export function services({ content: c, meta, areas = [] }) {
   const blocks = c.blocks
     .map(
       (b, i) => `
@@ -42,7 +42,8 @@ export function services({ content: c, meta }) {
     .join("");
   return `${band(c.heading, c.intro)}
 <section class="svcs">${blocks}
-</section>`;
+</section>
+${areas.length ? `<p class="where where-band">Where we work: ${areas.map((a) => `<a href="/areas/${a.slug}">${esc(a.nav)}</a>`).join("")}</p>` : ""}`;
 }
 
 function team(c, meta) {
@@ -235,6 +236,7 @@ export function article({ content: c, meta, projects, kind }) {
 <section class="art">
   <div class="art-hero">${img(meta, c.hero, c.heroAlt, { sizes: "100vw", eager: true })}</div>
   ${textSections(c.sections, meta)}
+  ${c.slug === "lake-home-design" ? `<p class="where"><a href="/areas/northern-indiana-lakes">See where we work on the northern Indiana lakes</a></p>` : ""}
   ${c.includes ? `<div class="includes"><h2>What is included</h2><ul>${c.includes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${cta()}</div>` : cta()}
 </section>
 ${related(list, meta, "Projects")}

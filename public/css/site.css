@@ -509,3 +509,10 @@ body.inner { background: #fff; }
   .post { padding: 40px 20px 60px; }
   .post h1 { font-size: 34px; line-height: 42px; }
 }
+
+.where { max-width: 1198px; margin: 40px auto 0; padding: 0 40px; font-family: var(--display); font-size: 15px; color: #575757; }
+.where a { border-bottom: 1px solid var(--rule); color: #303030; }
+.where a:hover { color: var(--rule); }
+.where-band { max-width: none; margin: 0; padding: 26px 20px; text-align: center; background: #fff; }
+.where-band a { margin-left: 16px; }
+@media (max-width: 809px) { .where { padding: 0 20px; } .where-band { padding: 22px 20px; } }

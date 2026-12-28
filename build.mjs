@@ -42,7 +42,7 @@ const serviceLd = (c) => ({
 const routes = [
   { path: "/", content: read("content/home.json"), template: home, bodyClass: "home", header: "home" },
   { path: "/work", content: pages.work, template: inner.work },
-  { path: "/services", content: pages.services, template: inner.services },
+  { path: "/services", content: pages.services, template: (a) => inner.services({ ...a, areas: pages.areaPages }) },
   { path: "/about", content: pages.about, template: inner.about },
   { path: "/contact", content: pages.contact, template: inner.contact, connect: false },
   { path: "/thank-you", content: pages.thankYou, template: inner.thankYou, noindex: true },
