@@ -73,5 +73,31 @@
       "label": "Contact",
       "href": "/contact"
     }
+  ],
+  "footerLinks": [
+    {
+      "label": "Process",
+      "href": "/process"
+    },
+    {
+      "label": "Investment",
+      "href": "/investment"
+    },
+    {
+      "label": "Questions",
+      "href": "/questions"
+    },
+    {
+      "label": "Fort Wayne",
+      "href": "/areas/fort-wayne"
+    },
+    {
+      "label": "Aboite & Southwest",
+      "href": "/areas/aboite-southwest-fort-wayne"
+    },
+    {
+      "label": "Northern Indiana Lakes",
+      "href": "/areas/northern-indiana-lakes"
+    }
   ]
 }

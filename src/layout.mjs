@@ -144,6 +144,7 @@ ${headerHtml}
 ${body}
 ${connect ? connectSection(site) : ""}
 </main>
+<nav class="footer-links" aria-label="More">${(site.footerLinks || []).map((l) => `<a href="${l.href}">${esc(l.label)}</a>`).join("")}</nav>
 <footer class="site-footer">
   <a class="footer-logo" href="/"><img src="/img/logo-footer.png" width="590" height="170" alt="${esc(site.name)}" loading="lazy"></a>
   <a class="footer-email" href="mailto:${site.email}">${site.email}</a>

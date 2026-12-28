@@ -33,6 +33,7 @@ export function services({ content: c, meta }) {
         <p>${esc(b.text)}</p>
         <ul>${b.items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
         <a class="btn" href="${c.button.href}">${esc(c.button.label)}</a>
+        ${b.links ? `<p class="svc-links">${b.links.map((l) => `<a href="${l.href}">${esc(l.label)}</a>`).join("")}</p>` : ""}
       </div>
       <div class="svc-img svc-img-${b.id}">${img(meta, b.img, b.alt, { sizes: "(max-width: 809px) 90vw, 36vw" })}</div>
     </div>
@@ -124,7 +125,7 @@ export function notFound({ content: c }) {
 </section>`;
 }
 
-export function project({ content: p, meta }) {
+export function project({ content: p, meta, services = [] }) {
   let n = 0;
   const rows = p.rows
     .map((row, r) => {
@@ -141,6 +142,7 @@ export function project({ content: p, meta }) {
   return `
 <section class="project">
   <h1>${esc(p.title)}</h1>
+  ${projectStory(p, services)}
   <div class="gallery">
   ${rows}
   </div>
@@ -186,4 +188,104 @@ export function welcome({ content: c, meta, site }) {
     </div>
   </div>
 </section>`;
+}
+
+// ---------- New search pages ----------
+const faqBlock = (faq) => `
+<section class="faq">
+  <h2>Common questions</h2>
+  ${faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("\n  ")}
+</section>`;
+
+const cta = (label = "Schedule A Consultation") => `<p class="cta-row"><a class="btn" href="/contact">${esc(label)}</a></p>`;
+
+function textSections(sections, meta) {
+  return sections
+    .map(
+      (s, i) => `
+  <div class="art-row${s.img ? " has-img" : ""}${i % 2 ? " flip" : ""}">
+    <div class="art-text"><h2>${esc(s.h)}</h2>${s.p.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
+    ${s.img ? `<div class="art-img">${img(meta, s.img, s.alt, { sizes: "(max-width: 809px) 100vw, 42vw" })}</div>` : ""}
+  </div>`
+    )
+    .join("");
+}
+
+function related(list, meta, heading) {
+  if (!list.length) return "";
+  return `
+<section class="related">
+  <h2>${esc(heading)}</h2>
+  <div class="related-grid">${list
+    .map(
+      (p) =>
+        `<a class="work-tile" href="/projects/${p.slug}">${img(meta, p.cover, `${p.title} project by Hartzog Interiors`, { sizes: "(max-width: 809px) 100vw, 33vw" })}<span>${esc(p.title)}</span></a>`
+    )
+    .join("")}</div>
+</section>`;
+}
+
+// Service and area pages share one layout.
+export function article({ content: c, meta, projects, kind }) {
+  const list =
+    kind === "service"
+      ? projects.filter((p) => (p.tags || []).includes(c.slug)).slice(0, 6)
+      : (c.projects || []).map((s) => projects.find((p) => p.slug === s)).filter(Boolean);
+  return `${band(c.heading, c.intro)}
+<section class="art">
+  <div class="art-hero">${img(meta, c.hero, c.heroAlt, { sizes: "100vw", eager: true })}</div>
+  ${textSections(c.sections, meta)}
+  ${c.includes ? `<div class="includes"><h2>What is included</h2><ul>${c.includes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${cta()}</div>` : cta()}
+</section>
+${related(list, meta, kind === "service" ? "Related projects" : "Projects in this area")}
+${c.faq ? faqBlock(c.faq) : ""}`;
+}
+
+export function process({ content: c, meta }) {
+  return `${band(c.heading, c.intro)}
+<section class="art">
+  <div class="art-hero">${img(meta, c.img, c.alt, { sizes: "100vw", eager: true })}</div>
+  <p class="art-lead">${esc(c.lead)}</p>
+  <ol class="steps">${c.steps.map((s, i) => `<li><span>${i + 1}</span><div><h2>${esc(s.h)}</h2><p>${esc(s.p)}</p></div></li>`).join("")}</ol>
+  ${cta()}
+</section>`;
+}
+
+export function investment({ content: c, meta }) {
+  return `${band(c.heading, c.intro)}
+<section class="art">
+  <div class="art-hero">${img(meta, c.img, c.alt, { sizes: "100vw", eager: true })}</div>
+  ${textSections(c.sections, meta)}
+  ${cta()}
+</section>`;
+}
+
+export function questions({ content: c }) {
+  return `${band(c.heading, c.intro)}
+<section class="faq faq-page">
+  ${c.faq.map((f) => `<details open><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("\n  ")}
+  ${cta()}
+</section>`;
+}
+
+// Written description shown under the gallery title on project pages.
+export function projectStory(p, services) {
+  if (!p.text) return "";
+  const links = (p.tags || [])
+    .map((t) => services.find((s) => s.slug === t))
+    .filter(Boolean)
+    .map((s) => `<a href="/services/${s.slug}">${esc(s.nav)}</a>`)
+    .join("");
+  return `
+  <div class="story">
+    <div class="story-text">
+      <p class="story-summary">${esc(p.summary)}</p>
+      ${p.text.map((t) => `<p>${esc(t)}</p>`).join("")}
+    </div>
+    <dl class="story-facts">
+      ${p.place ? `<dt>Location</dt><dd>${esc(p.place)}</dd>` : ""}
+      <dt>Spaces</dt><dd>${p.rooms.map(esc).join(", ")}</dd>
+      ${links ? `<dt>Services</dt><dd class="story-links">${links}</dd>` : ""}
+    </dl>
+  </div>`;
 }

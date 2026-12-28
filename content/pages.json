@@ -22,7 +22,25 @@
      "Space Planning & Layout Optimization"
     ],
     "img": "services-design",
-    "alt": "Kitchen sink wall with marble backsplash and oak cabinetry designed by Hartzog Interiors"
+    "alt": "Kitchen sink wall with marble backsplash and oak cabinetry designed by Hartzog Interiors",
+    "links": [
+     {
+      "href": "/services/whole-home-remodels",
+      "label": "Whole-Home Remodels"
+     },
+     {
+      "href": "/services/kitchen-remodels",
+      "label": "Kitchen Remodels"
+     },
+     {
+      "href": "/services/bathroom-remodels",
+      "label": "Bathroom Remodels"
+     },
+     {
+      "href": "/services/custom-cabinetry",
+      "label": "Custom Cabinetry"
+     }
+    ]
    },
    {
     "id": "contracting",
@@ -35,7 +53,21 @@
      "Timeline & Budget Management"
     ],
     "img": "services-contracting",
-    "alt": "Marble bathroom with a black freestanding tub, a remodel managed by Hartzog Interiors"
+    "alt": "Marble bathroom with a black freestanding tub, a remodel managed by Hartzog Interiors",
+    "links": [
+     {
+      "href": "/services/whole-home-remodels",
+      "label": "Whole-Home Remodels"
+     },
+     {
+      "href": "/services/lower-level-remodels",
+      "label": "Lower Levels"
+     },
+     {
+      "href": "/services/lake-home-design",
+      "label": "Lake Homes"
+     }
+    ]
    },
    {
     "id": "styling",
@@ -48,7 +80,17 @@
      "Complete Installation & Styling"
     ],
     "img": "services-styling",
-    "alt": "Lit display shelving styled with ceramics by Hartzog Interiors"
+    "alt": "Lit display shelving styled with ceramics by Hartzog Interiors",
+    "links": [
+     {
+      "href": "/services/furnishing-styling",
+      "label": "Furnishing & Styling"
+     },
+     {
+      "href": "/services/lake-home-design",
+      "label": "Lake Homes"
+     }
+    ]
    }
   ],
   "button": {
@@ -223,5 +265,545 @@
    ]
   },
   "connectHeading": "Connect With Us"
+ },
+ "servicePages": [
+  {
+   "slug": "whole-home-remodels",
+   "nav": "Whole-Home Remodels",
+   "title": "Whole-Home Remodeling & Interior Design in Fort Wayne | Hartzog Interiors",
+   "description": "Whole-home remodels designed and managed by Hartzog Interiors in Fort Wayne, Indiana: one team for design, project management and furnishing.",
+   "heading": "Whole-Home Remodels",
+   "intro": "One team to design your home, manage the remodel and furnish it when the work is done.",
+   "hero": "liberty-mills-09",
+   "heroAlt": "Living room with a tiled fireplace and built-in shelving in a whole-home project by Hartzog Interiors",
+   "sections": [
+    {
+     "h": "A remodel designed as one home",
+     "p": [
+      "When every room is planned together, the finished house feels like one home instead of a series of projects. We design the layout, cabinetry, finishes, lighting and furnishings as a single plan, so the kitchen relates to the living room and the baths relate to the bedrooms.",
+      "We take on remodels of every size, from a single room to an entire house."
+     ]
+    },
+    {
+     "h": "Design and project management under one roof",
+     "p": [
+      "We work directly with architects, builders, contractors and trade partners. Our project manager coordinates logistics, deliveries and installation on site, so you have one team to call from the first drawing to the last pillow."
+     ],
+     "img": "forest-park-blvd-2-01",
+     "alt": "Living room with a navy coffered ceiling and built-in cabinetry"
+    }
+   ],
+   "includes": [
+    "Space planning and layout",
+    "Kitchen, bath and cabinetry design",
+    "Finish, fixture and lighting selections",
+    "Trade partner coordination",
+    "Timeline and budget management",
+    "Furniture, window treatments and styling"
+   ],
+   "faq": [
+    {
+     "q": "Do you manage the construction, or only the design?",
+     "a": "Both. We design the space and coordinate the trade partners who build it, with our project manager on site through installation."
+    },
+    {
+     "q": "Can you remodel just one room?",
+     "a": "Yes. We take on projects from a single room to a full home."
+    },
+    {
+     "q": "How much does it cost?",
+     "a": "It depends on the size of the space, the materials you choose and how much construction is involved. We talk through your budget at the first consultation so the design is built around it from the start."
+    }
+   ]
+  },
+  {
+   "slug": "kitchen-remodels",
+   "nav": "Kitchen Remodels",
+   "title": "Kitchen Remodeling & Kitchen Design in Fort Wayne | Hartzog Interiors",
+   "description": "Kitchen remodels by Hartzog Interiors in Fort Wayne: layout, custom cabinetry, stone, tile and lighting, designed and managed by one team.",
+   "heading": "Kitchen Remodels",
+   "intro": "Kitchens designed around how you cook, gather and live, then managed through to the last detail.",
+   "hero": "buckingham-01",
+   "heroAlt": "Kitchen with a wood island, lantern pendants and a checkerboard floor designed by Hartzog Interiors",
+   "sections": [
+    {
+     "h": "Layout first",
+     "p": [
+      "A kitchen works when the layout works. We start with how you use the room: where you cook, where people sit, where things are stored. Then we plan the island, appliances and work areas around that.",
+      "Space planning and layout optimization are part of every kitchen we design."
+     ]
+    },
+    {
+     "h": "Cabinetry, stone and tile, chosen together",
+     "p": [
+      "We design the custom cabinetry and select the counters, backsplash, hardware and lighting as one palette. Our kitchens range from white and gold to sage green to marble and oak, because each is designed for the client and the house."
+     ],
+     "img": "liberty-mills-02",
+     "alt": "White kitchen with a long island and lantern pendants"
+    }
+   ],
+   "includes": [
+    "Kitchen layout and space planning",
+    "Custom cabinetry design",
+    "Countertop, tile and hardware selections",
+    "Lighting and fixture selections",
+    "Trade partner coordination",
+    "Timeline and budget management"
+   ],
+   "faq": [
+    {
+     "q": "Do you design the cabinetry yourselves?",
+     "a": "Yes. Custom cabinetry and built-ins are a core part of our design work."
+    },
+    {
+     "q": "Will you work with my contractor?",
+     "a": "Yes. We work directly with contractors, builders and trade partners, including ones you already have a relationship with."
+    },
+    {
+     "q": "How much does it cost?",
+     "a": "It depends on the size of the space, the materials you choose and how much construction is involved. We talk through your budget at the first consultation so the design is built around it from the start."
+    }
+   ]
+  },
+  {
+   "slug": "bathroom-remodels",
+   "nav": "Bathroom Remodels",
+   "title": "Bathroom Remodeling & Bath Design in Fort Wayne | Hartzog Interiors",
+   "description": "Bathroom remodels by Hartzog Interiors in Fort Wayne: tile, vanities, showers and lighting designed as one room and managed through installation.",
+   "heading": "Bathroom Remodels",
+   "intro": "From powder rooms to primary baths, designed with the tile, stone and lighting that make them feel finished.",
+   "hero": "downtown-condo-10",
+   "heroAlt": "Marble bathroom with a black freestanding tub designed by Hartzog Interiors",
+   "sections": [
+    {
+     "h": "Small rooms, big decisions",
+     "p": [
+      "A bath has more selections per square foot than any other room: tile, stone, plumbing fixtures, glass, lighting, mirrors and cabinetry. We make those decisions as a set, so the room reads as one idea.",
+      "Our baths range from full marble with a freestanding tub to bold patterned tile, depending on the client."
+     ]
+    },
+    {
+     "h": "Built to be used every day",
+     "p": [
+      "We plan vanity storage, shower layout and lighting for how you start and end your day, then coordinate the trade partners who build it."
+     ],
+     "img": "buckingham-10",
+     "alt": "Bathroom with a wood double vanity and mosaic tile floor"
+    }
+   ],
+   "includes": [
+    "Layout and space planning",
+    "Custom vanity and cabinetry design",
+    "Tile, stone and fixture selections",
+    "Lighting and mirror selections",
+    "Trade partner coordination",
+    "Installation and styling"
+   ],
+   "faq": [
+    {
+     "q": "Do you take on a single bathroom?",
+     "a": "Yes. We take on single-room projects as well as full homes."
+    },
+    {
+     "q": "Do you handle the tile and plumbing trades?",
+     "a": "We coordinate the trade partners who do that work, and manage the timeline and budget."
+    },
+    {
+     "q": "How much does it cost?",
+     "a": "It depends on the size of the space, the materials you choose and how much construction is involved. We talk through your budget at the first consultation so the design is built around it from the start."
+    }
+   ]
+  },
+  {
+   "slug": "lower-level-remodels",
+   "nav": "Lower Levels",
+   "title": "Lower Level & Basement Bar Design in Fort Wayne | Hartzog Interiors",
+   "description": "Lower level remodels by Hartzog Interiors in Fort Wayne: bars, lounges and entertaining spaces with custom cabinetry and lighting.",
+   "heading": "Lower Level Remodels",
+   "intro": "Bars, lounges and entertaining spaces that feel like a destination in your own home.",
+   "hero": "chestnut-hills-lower-level-01",
+   "heroAlt": "Lower level bar with teal tile and lit display cabinetry designed by Hartzog Interiors",
+   "sections": [
+    {
+     "h": "A room with a purpose",
+     "p": [
+      "The best lower levels are designed around what you want to do there: host friends, display a collection, watch the game. We plan the bar, seating and storage around that, then choose finishes that give the room its own character."
+     ]
+    },
+    {
+     "h": "Custom bars and display cabinetry",
+     "p": [
+      "Lit cabinetry, shelving for a bottle collection, tile that makes a statement and seating that keeps people there. We design the built-ins and coordinate the trade partners who build them."
+     ],
+     "img": "chestnut-hills-lower-level-03",
+     "alt": "Lower level lounge and curved bar"
+    }
+   ],
+   "includes": [
+    "Bar and lounge layout",
+    "Custom bar and display cabinetry",
+    "Tile, counter and lighting selections",
+    "Bath design",
+    "Trade partner coordination",
+    "Furniture and styling"
+   ],
+   "faq": [
+    {
+     "q": "Can you finish an unfinished basement?",
+     "a": "We design the space and coordinate the trade partners who build it. Tell us what you are starting with and we will talk through what is involved."
+    },
+    {
+     "q": "Do you design home bars?",
+     "a": "Yes. Custom bars and display cabinetry are some of our favorite projects."
+    },
+    {
+     "q": "How much does it cost?",
+     "a": "It depends on the size of the space, the materials you choose and how much construction is involved. We talk through your budget at the first consultation so the design is built around it from the start."
+    }
+   ]
+  },
+  {
+   "slug": "custom-cabinetry",
+   "nav": "Custom Cabinetry",
+   "title": "Custom Cabinetry & Built-Ins Design in Fort Wayne | Hartzog Interiors",
+   "description": "Custom cabinetry and built-ins designed by Hartzog Interiors in Fort Wayne: kitchens, dressing rooms, bars, display shelving and more.",
+   "heading": "Custom Cabinetry & Built-Ins",
+   "intro": "Cabinetry designed for the room it lives in: kitchens, dressing rooms, bars, libraries and display walls.",
+   "hero": "downtown-condo-12",
+   "heroAlt": "Dressing room with custom oak wardrobes designed by Hartzog Interiors",
+   "sections": [
+    {
+     "h": "Designed for the space",
+     "p": [
+      "Custom cabinetry lets a room do exactly what you need. We design each piece for its place: the proportions, the door style, the wood or paint, the hardware and the lighting inside it."
+     ]
+    },
+    {
+     "h": "More than kitchens",
+     "p": [
+      "We design dressing rooms with floor-to-ceiling wardrobes, bars with lit display cabinets, living rooms with built-in shelving and laundry rooms that are a pleasure to work in."
+     ],
+     "img": "chestnut-hills-lower-level-04",
+     "alt": "Lit display cabinetry beside a tiled bar"
+    }
+   ],
+   "includes": [
+    "Kitchen and bath cabinetry",
+    "Dressing rooms and closets",
+    "Bars and display cabinetry",
+    "Built-in shelving and media walls",
+    "Hardware and interior lighting",
+    "Coordination with the cabinet maker"
+   ],
+   "faq": [
+    {
+     "q": "Do you build the cabinetry?",
+     "a": "We design it and work with trade partners who build and install it."
+    },
+    {
+     "q": "Can you add built-ins to an existing room?",
+     "a": "Yes. Built-ins are a common single-room project."
+    },
+    {
+     "q": "How much does it cost?",
+     "a": "It depends on the size of the space, the materials you choose and how much construction is involved. We talk through your budget at the first consultation so the design is built around it from the start."
+    }
+   ]
+  },
+  {
+   "slug": "lake-home-design",
+   "nav": "Lake Homes",
+   "title": "Lake Home Interior Design in Northern Indiana | Hartzog Interiors",
+   "description": "Lake home design by Hartzog Interiors: remodels, kitchens, porches and furnishings for homes on Lake Wawasee, Crooked Lake and other northern Indiana lakes.",
+   "heading": "Lake Home Design",
+   "intro": "Homes on the water, designed for the view, the guests and the way a lake house is really used.",
+   "hero": "lake-wawasee-11",
+   "heroAlt": "Lakeside porch with seating and a view of Lake Wawasee designed by Hartzog Interiors",
+   "sections": [
+    {
+     "h": "Designed around the water",
+     "p": [
+      "A lake home is used differently from a primary home. It fills with guests, it moves between indoors and out, and every main room wants the view. We plan the layout, kitchen and gathering spaces with that in mind."
+     ]
+    },
+    {
+     "h": "From the porch to the bunk room",
+     "p": [
+      "Our lake projects include a lakefront home on Lake Wawasee, with a covered porch and swing beds facing the water, and a home on Crooked Lake in a calm, soft palette. We design the remodel, manage the work and furnish the house, so it is ready when the season starts."
+     ],
+     "img": "crooked-lake-03",
+     "alt": "Lake home living room with a stone fireplace and arched windows"
+    }
+   ],
+   "includes": [
+    "Remodel design and space planning",
+    "Kitchens and baths",
+    "Porches and outdoor living",
+    "Custom cabinetry and built-ins",
+    "Furniture, window treatments and styling",
+    "Project management while you are away"
+   ],
+   "faq": [
+    {
+     "q": "Which lakes do you work on?",
+     "a": "Our portfolio includes Lake Wawasee and Crooked Lake. Tell us where your home is and we will let you know if we can take it on."
+    },
+    {
+     "q": "Can you manage the project if we are not there?",
+     "a": "Yes. Our project manager coordinates the trade partners, deliveries and installation on site."
+    },
+    {
+     "q": "How much does it cost?",
+     "a": "It depends on the size of the space, the materials you choose and how much construction is involved. We talk through your budget at the first consultation so the design is built around it from the start."
+    }
+   ]
+  },
+  {
+   "slug": "furnishing-styling",
+   "nav": "Furnishing & Styling",
+   "title": "Home Furnishing, Window Treatments & Styling in Fort Wayne | Hartzog Interiors",
+   "description": "Furnishing and styling by Hartzog Interiors in Fort Wayne: custom furniture, window treatments, rugs, art and accessories, sourced and installed.",
+   "heading": "Furnishing & Styling",
+   "intro": "Furniture, window treatments, art and accessories, sourced for your home and installed by our team.",
+   "hero": "honeywell-09",
+   "heroAlt": "Living room with a fluted fireplace wall and curved neutral seating styled by Hartzog Interiors",
+   "sections": [
+    {
+     "h": "The stage that finishes a project",
+     "p": [
+      "Furnishing is where a remodel or a new build becomes a home. We curate designs customized to your style, source the pieces and install every one: custom furniture, window treatments, rugs, accessories, wallpaper, artwork and custom florals."
+     ]
+    },
+    {
+     "h": "Remodels and new builds",
+     "p": [
+      "Styling is the final stage of our remodels, and we also furnish and style newly built homes, from the furniture plan through art and installation."
+     ],
+     "img": "aboite-center-great-room-05",
+     "alt": "Great room seating arranged around a fireplace"
+    }
+   ],
+   "includes": [
+    "Furniture selection and sourcing",
+    "Textiles and window treatments",
+    "Rugs, wallpaper and lighting",
+    "Art and accessory curation",
+    "Delivery and installation",
+    "Final styling"
+   ],
+   "faq": [
+    {
+     "q": "Do you furnish new builds?",
+     "a": "Yes. We furnish and style newly built homes, including furniture, window treatments and art."
+    },
+    {
+     "q": "Do you install everything?",
+     "a": "Yes. After sourcing, our team delivers and installs every piece."
+    },
+    {
+     "q": "How much does it cost?",
+     "a": "It depends on the size of the space, the materials you choose and how much construction is involved. We talk through your budget at the first consultation so the design is built around it from the start."
+    }
+   ]
+  }
+ ],
+ "areaPages": [
+  {
+   "slug": "fort-wayne",
+   "nav": "Fort Wayne",
+   "title": "Interior Designer in Fort Wayne, Indiana | Hartzog Interiors",
+   "description": "Hartzog Interiors is a full-service interior design firm headquartered at 1116 East State Blvd in Fort Wayne, Indiana, serving homeowners across the city since 2009.",
+   "heading": "Interior Design in Fort Wayne",
+   "intro": "Headquartered on East State Boulevard, designing and managing remodels across Fort Wayne since 2009.",
+   "hero": "downtown-condo-13",
+   "heroAlt": "Fort Wayne condo lounge with built-in cabinetry and a view of downtown",
+   "sections": [
+    {
+     "h": "A Fort Wayne firm",
+     "p": [
+      "Katie Hartzog grew up in Fort Wayne and opened Hartzog Interiors here in 2009. Our studio is at 1116 East State Blvd, and our team has delivered full-scale residential projects across the Fort Wayne area and beyond.",
+      "We offer design, project management and styling under one roof, for projects from a single room to a whole home."
+     ]
+    },
+    {
+     "h": "Homes of every kind",
+     "p": [
+      "Our Fort Wayne work includes a high-rise condo downtown with skyline views, homes on Forest Park Boulevard, and kitchens, baths and lower levels across the city."
+     ],
+     "img": "forest-park-blvd-03",
+     "alt": "Living room with bold art and color in a Fort Wayne home"
+    }
+   ],
+   "projects": [
+    "downtown-condo",
+    "forest-park-blvd",
+    "forest-park-blvd-2",
+    "buckingham"
+   ]
+  },
+  {
+   "slug": "aboite-southwest-fort-wayne",
+   "nav": "Aboite & Southwest Fort Wayne",
+   "title": "Interior Designer in Aboite & Southwest Fort Wayne | Hartzog Interiors",
+   "description": "Interior design and remodeling in Aboite and southwest Fort Wayne by Hartzog Interiors: great rooms, kitchens, lower levels and whole-home projects.",
+   "heading": "Aboite & Southwest Fort Wayne",
+   "intro": "Great rooms, kitchens and lower levels for homes on the southwest side.",
+   "hero": "aboite-center-great-room-01",
+   "heroAlt": "Two-story great room with a slatted fireplace surround in southwest Fort Wayne",
+   "sections": [
+    {
+     "h": "Remodels for the way southwest homes are built",
+     "p": [
+      "Many homes on the southwest side have two-story great rooms, open kitchens and finished lower levels. We rework those spaces so they fit how the family lives now: a fireplace wall that gives a tall room a focal point, a kitchen planned around a larger island, a lower level designed for entertaining."
+     ]
+    },
+    {
+     "h": "Local projects",
+     "p": [
+      "Our work on this side of town includes a great room off Aboite Center Road and a lower level bar and lounge in Chestnut Hills."
+     ],
+     "img": "chestnut-hills-lower-level-02",
+     "alt": "Lower level bar and lounge in Chestnut Hills"
+    }
+   ],
+   "projects": [
+    "aboite-center-great-room",
+    "chestnut-hills-lower-level",
+    "liberty-mills"
+   ]
+  },
+  {
+   "slug": "northern-indiana-lakes",
+   "nav": "Northern Indiana Lakes",
+   "title": "Interior Designer for Lake Wawasee & Northern Indiana Lake Homes | Hartzog Interiors",
+   "description": "Hartzog Interiors designs, remodels and furnishes lake homes on Lake Wawasee, Crooked Lake and other northern Indiana lakes.",
+   "heading": "Northern Indiana Lakes",
+   "intro": "Lake homes on Wawasee, Crooked Lake and beyond, designed and furnished by a Fort Wayne team.",
+   "hero": "lake-wawasee-02",
+   "heroAlt": "Lakefront home on Lake Wawasee with glass garage doors",
+   "sections": [
+    {
+     "h": "An hour from our studio",
+     "p": [
+      "Northern Indiana's lakes are a short drive from Fort Wayne, and lake homes are some of the projects we enjoy most. We design the remodel, coordinate the trade partners and furnish the house, with our project manager on site for deliveries and installation."
+     ]
+    },
+    {
+     "h": "Lake Wawasee and Crooked Lake",
+     "p": [
+      "On Lake Wawasee we designed a lakefront home inside and out, from the stone and board-and-batten exterior to the porch facing the water. On Crooked Lake we designed a home in a calm palette built around its sage green kitchen."
+     ],
+     "img": "lake-wawasee-12",
+     "alt": "Covered lakeside porch with hanging swing beds on Lake Wawasee"
+    }
+   ],
+   "projects": [
+    "lake-wawasee",
+    "crooked-lake"
+   ]
+  }
+ ],
+ "process": {
+  "title": "Our Design Process | Hartzog Interiors, Fort Wayne",
+  "description": "How a project with Hartzog Interiors works: consultation, concept and design, procurement and project management, then installation and delivery.",
+  "heading": "Our Process",
+  "intro": "From start to finish we take care of every detail: design, planning, contracting, project management and everything behind the scenes.",
+  "lead": "There are a lot of moving parts in a design project, and sometimes it can seem overwhelming. Our process is built so you always know what is happening and what comes next.",
+  "steps": [
+   {
+    "h": "Consultation",
+    "p": "We meet to talk about your home, how you live in it, what you want to change and the budget you have in mind. This is where we learn your style and the scope of the project."
+   },
+   {
+    "h": "Concept & Design",
+    "p": "We develop the design: space planning and layout, cabinetry, finishes, fixtures, lighting and furnishings. You see how it comes together and we refine it with you."
+   },
+   {
+    "h": "Procurement & Project Management",
+    "p": "We order the materials and furnishings and coordinate the trade partners. Our project manager handles logistics, deliveries, the timeline and the budget."
+   },
+   {
+    "h": "Installation & Delivery",
+    "p": "Our team installs every piece, from cabinetry to furniture, window treatments, art and accessories, and styles the finished rooms."
+   }
+  ],
+  "img": "welcome-hero",
+  "alt": "The Hartzog Interiors studio"
+ },
+ "investment": {
+  "title": "Investment: What an Interior Design Project Costs | Hartzog Interiors",
+  "description": "How Hartzog Interiors approaches project budgets: what shapes the cost of a remodel or furnishing project, and how design fees work.",
+  "heading": "Investment",
+  "intro": "Every project is tailored to its scope, so the investment is too. Here is what shapes it and how we work with your budget.",
+  "sections": [
+   {
+    "h": "What shapes the cost",
+    "p": [
+     "Three things drive the cost of a project: the size of the space, the amount of construction involved, and the level of materials and furnishings you choose. A single room refreshed with new furnishings is a very different investment from a whole-home remodel with custom cabinetry."
+    ]
+   },
+   {
+    "h": "How design fees work",
+    "p": [
+     "Our design time is billed hourly, so you pay for the work your project needs. Materials, furnishings and trade work are estimated separately, and we assemble those estimates for you before anything is ordered."
+    ]
+   },
+   {
+    "h": "We design to your budget",
+    "p": [
+     "We ask about budget at the very first conversation, and there is a place for it on our contact form. Knowing the number up front lets us design something you will love and can actually build, instead of redesigning later."
+    ]
+   }
+  ],
+  "img": "downtown-condo-01",
+  "alt": "Marble kitchen island and range wall"
+ },
+ "questions": {
+  "title": "Questions About Working With an Interior Designer | Hartzog Interiors",
+  "description": "Answers to common questions about Hartzog Interiors: what we do, where we work, how the process runs and how to get started.",
+  "heading": "Questions",
+  "intro": "What people ask before they call.",
+  "faq": [
+   {
+    "q": "What does Hartzog Interiors do?",
+    "a": "We are a full-service interior design company. We design the space, manage the project with our trade partners, and furnish and style it when the work is done."
+   },
+   {
+    "q": "Where are you located, and where do you work?",
+    "a": "Our studio is at 1116 East State Blvd in Fort Wayne, Indiana. We work across Fort Wayne and northeast Indiana, including the lakes, and are available nationally."
+   },
+   {
+    "q": "Do you take on small projects?",
+    "a": "Yes. We take on small to large scale projects, from a single room to a whole home."
+   },
+   {
+    "q": "Do you manage the remodel, or only design it?",
+    "a": "Both. We work directly with architects, builders, contractors and trade partners, and our project manager coordinates logistics, deliveries and installation on site."
+   },
+   {
+    "q": "Do you design lake homes?",
+    "a": "Yes. Our portfolio includes homes on Lake Wawasee and Crooked Lake."
+   },
+   {
+    "q": "Do you work on new builds?",
+    "a": "Yes. We furnish and style newly built homes, and provide construction selections on an hourly basis."
+   },
+   {
+    "q": "How much does an interior designer cost?",
+    "a": "Design time is billed hourly, and materials, furnishings and trade work are estimated separately. The total depends on the size of the project. We talk through your budget at the first consultation."
+   },
+   {
+    "q": "How does the process work?",
+    "a": "There are four stages: consultation, concept and design, procurement and project management, and installation and delivery."
+   },
+   {
+    "q": "How do we get started?",
+    "a": "Fill out the contact form or call (260) 218-8224 to schedule a consultation. We respond within 48 business hours."
+   },
+   {
+    "q": "What are your hours?",
+    "a": "Monday through Friday, 9am to 5pm Eastern."
+   }
+  ]
  }
 }

@@ -67,6 +67,30 @@
     [
      1.501
     ]
+   ],
+   "place": "Downtown Fort Wayne",
+   "tags": [
+    "whole-home-remodels",
+    "kitchen-remodels",
+    "bathroom-remodels",
+    "custom-cabinetry",
+    "furnishing-styling"
+   ],
+   "summary": "A high-rise condo with skyline views, designed from the kitchen through the rooftop terrace.",
+   "text": [
+    "The goal was a home that feels as dramatic as its view: rich stone, warm oak and black accents, with room to entertain on every level.",
+    "The kitchen centers on a marble waterfall island with seating for six, set against oak cabinetry and a marble range wall. Black arched doorways repeat through the main floor and tie the kitchen to the living and dining areas.",
+    "The living room is built around a black stone fireplace wall with lit display niches. An open staircase, a dining banquette under the windows and a lounge with floor-to-ceiling built-in cabinetry complete the main level.",
+    "The primary suite pairs an arched stone headboard wall with a double vanity, a marble bath with a black freestanding tub and a walk-in shower, and a dressing room lined with custom oak wardrobes. A rooftop terrace with a fire table finishes the home."
+   ],
+   "rooms": [
+    "Kitchen",
+    "Living room",
+    "Dining",
+    "Primary suite",
+    "Bath",
+    "Dressing room",
+    "Rooftop terrace"
    ]
   },
   {
@@ -114,6 +138,23 @@
      1.5,
      1.5
     ]
+   ],
+   "place": null,
+   "tags": [
+    "kitchen-remodels",
+    "custom-cabinetry",
+    "lower-level-remodels"
+   ],
+   "summary": "An entertaining bar and a kitchen, each with bold tile and custom dark cabinetry.",
+   "text": [
+    "The homeowners love to entertain, so the design gave them two rooms built for it: a bar with real presence and a kitchen that can handle a crowd.",
+    "The bar is the showpiece: a chevron tile backsplash, lit shelving for a bottle collection, patterned wallcovering and a long counter with seating, opening onto a billiards area.",
+    "The kitchen carries the same confidence in a lighter key, with dark wood cabinetry, a mosaic backsplash, a professional range and a white island with a farmhouse sink."
+   ],
+   "rooms": [
+    "Bar",
+    "Game room",
+    "Kitchen"
    ]
   },
   {
@@ -183,6 +224,31 @@
     [
      1.359
     ]
+   ],
+   "place": "Lake Wawasee, Syracuse, Indiana",
+   "tags": [
+    "lake-home-design",
+    "whole-home-remodels",
+    "kitchen-remodels",
+    "bathroom-remodels",
+    "furnishing-styling"
+   ],
+   "summary": "A lakefront home on Lake Wawasee, designed inside and out for time on the water.",
+   "text": [
+    "The brief was a lake house that works as hard as it relaxes: easy for a full house of guests, and open to the water from almost every room.",
+    "The exterior combines dark stone, white board-and-batten siding and glass garage doors. On the lake side, a covered porch with a wood ceiling and hanging swing beds looks straight out to the water.",
+    "Inside, the kitchen sets white cabinetry against a black range hood and a waterfall island under a cluster of glass pendants. A glass-railed staircase with a starburst chandelier and gold wall sculptures connects the levels.",
+    "The bedrooms and baths are just as considered: a four-poster bed against a patterned wall, a bath wrapped in gold mosaic tile with a stone soaking tub, and a bar with black cabinetry and lit glass uppers."
+   ],
+   "rooms": [
+    "Exterior",
+    "Kitchen",
+    "Living room",
+    "Staircase",
+    "Bedroom",
+    "Baths",
+    "Lakeside porch",
+    "Bar"
    ]
   },
   {
@@ -246,6 +312,23 @@
      0.665,
      0.666
     ]
+   ],
+   "place": null,
+   "tags": [
+    "kitchen-remodels",
+    "bathroom-remodels",
+    "custom-cabinetry"
+   ],
+   "summary": "A kitchen and baths with classic detailing: checkerboard floors, lantern pendants and patterned tile.",
+   "text": [
+    "The aim was to give an older home the kitchen and baths it deserved, with timeless materials that look like they have always belonged.",
+    "The kitchen is laid over a checkerboard floor, with lantern pendants above a wood island and a dark marble range niche framed by cream cabinetry. A beverage station with open shelving sits just off the main work area.",
+    "The baths each have their own character. One has a shower in multicolored square tile, another a patterned stone vanity top over warm wood cabinetry, and a third an arched, tiled shower entry over mosaic floors."
+   ],
+   "rooms": [
+    "Kitchen",
+    "Beverage station",
+    "Baths"
    ]
   },
   {
@@ -279,6 +362,23 @@
      1.5,
      1.5
     ]
+   ],
+   "place": null,
+   "tags": [
+    "lower-level-remodels",
+    "custom-cabinetry",
+    "bathroom-remodels"
+   ],
+   "summary": "A lower level turned into a bar and lounge, built around a collection on display.",
+   "text": [
+    "The lower level had space but no purpose. The design turned it into the place everyone ends up at the end of the night.",
+    "Teal tile runs up the bar wall and around arched display niches. Lit wood cabinetry with glass doors shows off a bottle collection, and a curved bar with seating anchors the room over a hexagon tile floor.",
+    "A lounge area with leather chairs sits opposite the bar, and the adjoining bath continues the palette with wood paneling, dark textured tile and a pedestal sink."
+   ],
+   "rooms": [
+    "Bar",
+    "Lounge",
+    "Bath"
    ]
   },
   {
@@ -312,6 +412,21 @@
      1.5,
      1.5
     ]
+   ],
+   "place": null,
+   "tags": [
+    "whole-home-remodels",
+    "furnishing-styling"
+   ],
+   "summary": "A two-story great room reworked around a new fireplace wall and a view of the woods.",
+   "text": [
+    "The room had height and light but nothing to anchor it. A new fireplace wall and a better furniture plan gave it a center.",
+    "A dark slatted fireplace surround now gives the two-story room a focal point, set against a wall of windows that looks out to the trees. Seating is arranged around a large wood coffee table.",
+    "A see-through fireplace and a slatted screen divide the room from the dining area, where a black beaded chandelier hangs over the table."
+   ],
+   "rooms": [
+    "Great room",
+    "Dining"
    ]
   },
   {
@@ -381,6 +496,29 @@
     [
      0.667
     ]
+   ],
+   "place": null,
+   "tags": [
+    "whole-home-remodels",
+    "kitchen-remodels",
+    "bathroom-remodels",
+    "custom-cabinetry"
+   ],
+   "summary": "A whole-home project with a white kitchen, a glass wine room and rooms that each have their own detail.",
+   "text": [
+    "The plan was a home that feels bright and collected, where even the laundry and powder rooms have a detail worth noticing.",
+    "The main kitchen is white from floor to ceiling, with a dark range hood trimmed in gold, a long island with seating and lantern pendants. A second kitchen in light wood adds another island and open shelving.",
+    "Elsewhere, a sunroom has a chevron-paneled wall, the living room has a tiled fireplace flanked by built-in shelving, and a glass-enclosed wine room sits behind a serving counter.",
+    "The working rooms got the same attention: a laundry in dark cabinetry with patterned tile, a bath in black-and-white geometric tile, and a freestanding tub in its own alcove."
+   ],
+   "rooms": [
+    "Kitchens",
+    "Dining",
+    "Sunroom",
+    "Living room",
+    "Wine room",
+    "Laundry",
+    "Baths"
    ]
   },
   {
@@ -420,6 +558,23 @@
     [
      1.332
     ]
+   ],
+   "place": "Crooked Lake, Indiana",
+   "tags": [
+    "lake-home-design",
+    "kitchen-remodels",
+    "furnishing-styling"
+   ],
+   "summary": "A lake home in soft, calm colors, from the sage green kitchen to the bedrooms.",
+   "text": [
+    "The design set out to keep the house as calm as the lake outside it, with soft color and natural texture in place of anything loud.",
+    "The kitchen is finished in sage green cabinetry with a matching range hood, light counters and woven counter stools.",
+    "The living room is arranged around a stacked stone fireplace under a vaulted ceiling, with arched windows facing the trees and the water. Bedrooms continue the quiet palette in layered neutrals."
+   ],
+   "rooms": [
+    "Kitchen",
+    "Living room",
+    "Bedrooms"
    ]
   },
   {
@@ -465,6 +620,24 @@
     [
      1.501
     ]
+   ],
+   "place": null,
+   "tags": [
+    "whole-home-remodels",
+    "kitchen-remodels",
+    "furnishing-styling",
+    "custom-cabinetry"
+   ],
+   "summary": "A home with a navy coffered ceiling, a long waterfall island and plenty of pattern.",
+   "text": [
+    "The homeowners wanted color and pattern with a tailored edge, in rooms comfortable enough for everyday family life.",
+    "The living room sits under a navy coffered ceiling, with built-in cabinetry, lit display shelves and a crystal chandelier over leather and velvet seating.",
+    "The kitchen runs the length of the room along a waterfall island, with gold pendants, blue patterned drapery and a farmhouse sink set into gray cabinetry."
+   ],
+   "rooms": [
+    "Living room",
+    "Kitchen",
+    "Staircase"
    ]
   },
   {
@@ -534,6 +707,28 @@
     [
      1.501
     ]
+   ],
+   "place": null,
+   "tags": [
+    "whole-home-remodels",
+    "kitchen-remodels",
+    "bathroom-remodels",
+    "furnishing-styling"
+   ],
+   "summary": "A home designed to be bold: color, pattern and art in every room.",
+   "text": [
+    "Nothing about this home was meant to be quiet. The design leans into the owners' love of color, art and the unexpected.",
+    "The formal living room mixes a black sofa, green patterned chairs and a gold rhino over the mantel. The family room is softer, with a detailed ceiling and patterned valances.",
+    "The kitchen pairs white cabinetry with a teal island, a wood-patterned ceiling and a turquoise glass chandelier over the table.",
+    "Baths lean into pattern, with a gold sunburst mirror against geometric tile in one and black-and-white wallcovering in another. A patterned stair runner and a canopy bed carry the look upstairs."
+   ],
+   "rooms": [
+    "Living room",
+    "Family room",
+    "Kitchen",
+    "Baths",
+    "Staircase",
+    "Bedroom"
    ]
   },
   {
@@ -585,6 +780,24 @@
     [
      1.501
     ]
+   ],
+   "place": null,
+   "tags": [
+    "whole-home-remodels",
+    "kitchen-remodels",
+    "custom-cabinetry"
+   ],
+   "summary": "A home with dramatic beam work, a large working kitchen and a paneled study.",
+   "text": [
+    "The architecture was the starting point. The design works with the beams and woodwork and brightens the rooms beneath them.",
+    "The kitchen sits under a coffered wood-beam ceiling, with white cabinetry, a patterned tile backsplash and a large island with a farmhouse sink and seating.",
+    "A round room with radial ceiling beams opens to the level below, and the family room is anchored by a wide fireplace wall with a wood mantel and built-in shelving. A wood-paneled study rounds out the main floor."
+   ],
+   "rooms": [
+    "Kitchen",
+    "Family room",
+    "Rotunda",
+    "Study"
    ]
   },
   {
@@ -632,6 +845,23 @@
      1.497,
      1.497
     ]
+   ],
+   "place": null,
+   "tags": [
+    "furnishing-styling",
+    "kitchen-remodels",
+    "custom-cabinetry"
+   ],
+   "summary": "A warm, neutral home with a fluted fireplace wall and carefully styled shelving.",
+   "text": [
+    "The goal was a home that feels calm and finished, where texture and shape do the work that color usually does.",
+    "The living room is built around a fluted plaster fireplace wall, with curved seating in soft neutrals arranged around a round coffee table.",
+    "The dining area sits under a linear glass chandelier, next to a kitchen island wrapped in stone. Lit display shelving and a chevron tile wall add texture without adding color."
+   ],
+   "rooms": [
+    "Living room",
+    "Dining",
+    "Kitchen"
    ]
   }
  ]

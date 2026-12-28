@@ -20,6 +20,21 @@ const meta = read("public/img/_meta.json");
 const pages = read("content/pages.json");
 const { projects } = read("content/projects.json");
 
+// Structured data helpers.
+const crumbs = (items) => ({
+  "@context": "https://schema.org", "@type": "BreadcrumbList",
+  itemListElement: [["Home", "/"], ...items].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: site.url + path })),
+});
+const faqLd = (faq) => ({
+  "@context": "https://schema.org", "@type": "FAQPage",
+  mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+});
+const serviceLd = (c) => ({
+  "@context": "https://schema.org", "@type": "Service", name: c.heading, description: c.description,
+  url: `${site.url}/services/${c.slug}`, provider: { "@id": `${site.url}/#business` },
+  areaServed: [{ "@type": "City", name: "Fort Wayne" }, { "@type": "AdministrativeArea", name: "Northeast Indiana" }],
+});
+
 // Each entry: URL path, content, template, plus options.
 const routes = [
   { path: "/", content: read("content/home.json"), template: home, bodyClass: "home", header: "home" },
@@ -36,11 +51,25 @@ const routes = [
       ...p,
       title: `${p.title} | Interior Design Project | Hartzog Interiors`,
       pageTitle: p.title,
-      description: `${p.title}: an interior design project by Hartzog Interiors of Fort Wayne, Indiana. See the finished spaces.`,
+      description: p.summary ? `${p.title}${p.place ? `, ${p.place}` : ""}. ${p.summary} An interior design project by Hartzog Interiors.` : `${p.title}: an interior design project by Hartzog Interiors of Fort Wayne, Indiana.`,
       ogImage: `/img/${p.cover}-1000.webp`,
     },
-    template: ({ content, meta }) => inner.project({ content: { ...content, title: content.pageTitle }, meta }),
+    template: ({ content, meta }) => inner.project({ content: { ...content, title: content.pageTitle }, meta, services: pages.servicePages }),
+    jsonLd: [crumbs([["Portfolio", "/work"], [p.title, `/projects/${p.slug}`]])],
   })),
+  ...pages.servicePages.map((c) => ({
+    path: `/services/${c.slug}`, content: c, ogImage: `/img/${c.hero}-1400.webp`,
+    template: (a) => inner.article({ ...a, kind: "service" }),
+    jsonLd: [serviceLd(c), faqLd(c.faq), crumbs([["Services", "/services"], [c.heading, `/services/${c.slug}`]])],
+  })),
+  ...pages.areaPages.map((c) => ({
+    path: `/areas/${c.slug}`, content: c, ogImage: `/img/${c.hero}-1400.webp`,
+    template: (a) => inner.article({ ...a, kind: "area" }),
+    jsonLd: [crumbs([[c.heading, `/areas/${c.slug}`]])],
+  })),
+  { path: "/process", content: pages.process, template: inner.process },
+  { path: "/investment", content: pages.investment, template: inner.investment },
+  { path: "/questions", content: pages.questions, template: inner.questions, jsonLd: [faqLd(pages.questions.faq)] },
 ];
 
 const built = [];
@@ -48,7 +77,7 @@ for (const r of routes) {
   const content = r.content;
   const html = page({
     site, meta, path: r.path,
-    title: content.title, description: content.description, ogImage: content.ogImage,
+    title: content.title, description: content.description, ogImage: r.ogImage || content.ogImage, jsonLd: r.jsonLd || [],
     body: r.template({ content, site, meta, projects }),
     bodyClass: r.bodyClass || "inner", header: r.header || "inner",
     connect: r.connect !== false, noindex: !!r.noindex,
