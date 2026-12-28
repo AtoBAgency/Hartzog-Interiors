@@ -210,8 +210,8 @@
       changed.forEach(function (k) { tree.push({ path: FILES[k], mode: "100644", type: "blob", content: fileText(k) }); });
       return gitJson("/git/trees", { method: "POST", body: { base_tree: head.tree, tree: tree } });
     }).then(function (t) {
-      var who = (S.session && S.session.email) || "editor";
-      return gitJson("/git/commits", { method: "POST", body: { message: "Website editor: update " + changed.join(", ") + " (" + who + ")", tree: t.sha, parents: [head.sha] } });
+      // No names or emails in the save note: the repository is public.
+      return gitJson("/git/commits", { method: "POST", body: { message: "Website editor: update " + (changed.join(", ") || "photos"), tree: t.sha, parents: [head.sha] } });
     }).then(function (c) {
       return gitJson("/git/refs/heads/" + BRANCH, { method: "PATCH", body: { sha: c.sha } });
     }).then(function () {
