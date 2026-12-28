@@ -127,13 +127,13 @@ export function notFound({ content: c }) {
 
 export function project({ content: p, meta, services = [] }) {
   let n = 0;
-  const rows = p.rows
+  const rows = (p.rows || [])
     .map((row, r) => {
       const cells = row
         .map((name, i) => {
           n += 1;
           const sizes = row.length === 1 ? "100vw" : `(max-width: 809px) 100vw, ${Math.round(100 / row.length)}vw`;
-          return `<div class="shot" style="--ar:${p.ratios[r][i]}">${img(meta, name, `${p.title} by Hartzog Interiors, photo ${n}`, { sizes, eager: n === 1 })}</div>`;
+          return `<div class="shot" style="--ar:${(p.ratios && p.ratios[r] && p.ratios[r][i]) || (meta[name] ? (meta[name].w / meta[name].h).toFixed(3) : 1.5)}">${img(meta, name, `${p.title} by Hartzog Interiors, photo ${n}`, { sizes, eager: n === 1 })}</div>`;
         })
         .join("");
       return `<div class="row row-${row.length}">${cells}</div>`;
@@ -256,6 +256,7 @@ export function investment({ content: c, meta }) {
 <section class="art">
   <div class="art-hero">${img(meta, c.img, c.alt, { sizes: "100vw", eager: true })}</div>
   ${textSections(c.sections, meta)}
+  ${c.showRates && c.rates ? ratesBlock(c.rates) : ""}
   ${cta()}
 </section>`;
 }
@@ -288,4 +289,46 @@ export function projectStory(p, services) {
       ${links ? `<dt>Services</dt><dd class="story-links">${links}</dd>` : ""}
     </dl>
   </div>`;
+}
+
+// ---------- Blog ----------
+const fmtDate = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+
+export function blogIndex({ content: c, meta, posts }) {
+  const list = posts.length
+    ? `<div class="post-list">${posts
+        .map(
+          (p) => `<a class="post-card" href="/blog/${p.slug}">
+      ${p.img && meta[p.img] ? img(meta, p.img, p.alt || p.title, { sizes: "(max-width: 809px) 100vw, 33vw" }) : ""}
+      <span class="post-date">${fmtDate(p.date)}</span>
+      <h2>${esc(p.title)}</h2>
+      <p>${esc(p.summary || "")}</p>
+    </a>`
+        )
+        .join("")}</div>`
+    : `<p class="art-lead">${esc(c.empty)}</p>`;
+  return `${band(c.heading, c.intro)}
+<section class="art blog">${list}</section>`;
+}
+
+export function blogPost({ content: p, meta }) {
+  const body = (p.body || [])
+    .map((t) => (t.startsWith("## ") ? `<h2>${esc(t.slice(3))}</h2>` : `<p>${esc(t)}</p>`))
+    .join("\n    ");
+  return `
+<article class="post">
+  <p class="post-date">${fmtDate(p.date)}</p>
+  <h1>${esc(p.pageTitle)}</h1>
+  ${p.img && meta[p.img] ? `<div class="post-hero">${img(meta, p.img, p.alt || p.pageTitle, { sizes: "(max-width: 900px) 100vw, 900px", eager: true })}</div>` : ""}
+  <div class="post-body">
+    ${body}
+  </div>
+  <p class="cta-row"><a class="btn" href="/contact">Schedule A Consultation</a> <a class="post-back" href="/blog">All posts</a></p>
+</article>`;
+}
+
+export function ratesBlock(r) {
+  return `<div class="includes rates-public"><h2>${esc(r.heading)}</h2><ul>${r.items
+    .map((i) => `<li><strong>${esc(i.price)}</strong> ${esc(i.label)}</li>`)
+    .join("")}</ul></div>`;
 }

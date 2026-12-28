@@ -95,5 +95,11 @@
       "label": "Northern Indiana Lakes",
       "href": "/areas/northern-indiana-lakes"
     }
-  ]
+  ],
+  "announcement": {
+    "on": false,
+    "text": "",
+    "linkLabel": "",
+    "href": ""
+  }
 }

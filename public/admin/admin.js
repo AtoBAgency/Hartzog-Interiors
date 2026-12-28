@@ -1,0 +1,796 @@
+// Hartzog Interiors website editor.
+// Sign-in: Netlify Identity. Saving: one commit to GitHub through Netlify's Git Gateway,
+// after which Netlify rebuilds the site. No database. Plain JavaScript, no build step.
+(function () {
+  "use strict";
+
+  var GIT = "/.netlify/git/github";
+  var ID = "/.netlify/identity";
+  var FN = "/.netlify/functions";
+  var BRANCH = "main";
+  var FILES = {
+    site: "content/site.json",
+    home: "content/home.json",
+    pages: "content/pages.json",
+    projects: "content/projects.json",
+    posts: "content/posts.json",
+    meta: "public/img/_meta.json",
+  };
+  var KEY = "hartzog-editor-session";
+
+  var root = document.getElementById("root");
+  var S = {
+    session: null, // { access_token, refresh_token, expires_at, email }
+    data: null, // parsed content files
+    orig: {}, // file key -> JSON text as loaded
+    uploads: {}, // repo path -> base64 content (new image files)
+    previews: {}, // image name -> object URL (new images not yet live)
+    tab: "overview",
+    sub: null, // sub-view inside a tab (for example the project being edited)
+    enquiries: null,
+    enqFilter: "all",
+    analytics: null,
+    days: 28,
+    busy: false,
+  };
+
+  // ---------- small helpers ----------
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else if (k === "value") el.value = v;
+      else if (k === "checked") el.checked = !!v;
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) c.forEach(function (x) { add(el, x); });
+    else el.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c);
+  }
+  function toast(text, bad) {
+    Array.prototype.forEach.call(document.querySelectorAll(".toast"), function (x) { x.remove(); });
+    var t = h("div", { class: "toast" + (bad ? " err" : ""), role: "status", text: text });
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, bad ? 7000 : 3500);
+  }
+  function slugify(s) {
+    return String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70);
+  }
+  function b64ToText(b64) {
+    var bin = atob(b64.replace(/\s/g, ""));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  // "_new" marks an item still being created; it is never written to the site.
+  function fileText(k) { return JSON.stringify(S.data[k], function (key, val) { return key === "_new" ? undefined : val; }, 1) + "\n"; }
+  function dirtyFiles() { return Object.keys(FILES).filter(function (k) { return fileText(k) !== S.orig[k]; }); }
+  function isDirty() { return dirtyFiles().length > 0 || Object.keys(S.uploads).length > 0; }
+  function fmtDate(iso) {
+    try { return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return iso; }
+  }
+  function thumb(name) {
+    if (!name) return "";
+    if (S.previews[name]) return S.previews[name];
+    var m = S.data.meta[name];
+    if (!m) return "";
+    return "/img/" + name + "-" + m.widths[0] + "." + (m.ext || "webp");
+  }
+
+  // ---------- sign-in (Netlify Identity) ----------
+  function saveSession(tok, email) {
+    S.session = {
+      access_token: tok.access_token,
+      refresh_token: tok.refresh_token,
+      expires_at: Date.now() + (tok.expires_in || 3600) * 1000 - 60000,
+      email: email || (S.session && S.session.email) || "",
+    };
+    try { localStorage.setItem(KEY, JSON.stringify(S.session)); } catch (e) {}
+  }
+  function clearSession() { S.session = null; try { localStorage.removeItem(KEY); } catch (e) {} }
+  function idPost(path, body, form) {
+    return fetch(ID + path, {
+      method: "POST",
+      headers: { "content-type": form ? "application/x-www-form-urlencoded" : "application/json" },
+      body: form ? new URLSearchParams(body).toString() : JSON.stringify(body),
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error_description || j.msg || j.error || "That did not work. Please try again.");
+        return j;
+      });
+    });
+  }
+  function token() {
+    if (!S.session) return Promise.reject(new Error("signed-out"));
+    if (Date.now() < S.session.expires_at) return Promise.resolve(S.session.access_token);
+    return idPost("/token", { grant_type: "refresh_token", refresh_token: S.session.refresh_token }, true).then(function (t) {
+      saveSession(t);
+      return t.access_token;
+    }, function () { clearSession(); renderAuth("Your session ended. Please sign in again."); throw new Error("signed-out"); });
+  }
+  function api(url, opts) {
+    opts = opts || {};
+    return token().then(function (tk) {
+      var headers = Object.assign({ authorization: "Bearer " + tk }, opts.body ? { "content-type": "application/json" } : {}, opts.headers || {});
+      return fetch(url, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    }).then(function (r) {
+      if (r.status === 401) { clearSession(); renderAuth("Please sign in again."); throw new Error("signed-out"); }
+      return r;
+    });
+  }
+  function gitJson(path, opts) {
+    return api(GIT + path, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.message || j.msg || ("GitHub answered " + r.status)); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+
+  function renderAuth(note, mode, tok) {
+    mode = mode || "login";
+    var err = h("p", { class: "msg err", hidden: true });
+    var info = note ? h("p", { class: "msg", text: note }) : null;
+    var email = h("input", { type: "email", autocomplete: "username", required: true });
+    var pass = h("input", { type: "password", autocomplete: mode === "login" ? "current-password" : "new-password", required: true, minlength: mode === "login" ? null : 8 });
+    var titles = { login: "Website Editor", forgot: "Reset your password", invite: "Choose a password", recovery: "Choose a new password" };
+    var subs = { login: "Sign in to update your website.", forgot: "Enter your email and we will send a reset link.", invite: "Welcome. Set a password to finish creating your sign-in.", recovery: "Enter a new password for your sign-in." };
+    var btn = h("button", { class: "btn wide", type: "submit", text: { login: "Sign in", forgot: "Send reset link", invite: "Save password and sign in", recovery: "Save password and sign in" }[mode] });
+    function fail(e) { btn.disabled = false; err.hidden = false; err.textContent = e.message; }
+    function done(t, em) {
+      saveSession(t, em);
+      history.replaceState(null, "", location.pathname);
+      return fetch(ID + "/user", { headers: { authorization: "Bearer " + t.access_token } }).then(function (r) { return r.json(); }).then(function (u) {
+        if (u && u.email) { S.session.email = u.email; saveSession({ access_token: S.session.access_token, refresh_token: S.session.refresh_token, expires_in: 3600 }, u.email); }
+      }).catch(function () {}).then(boot);
+    }
+    var form = h("form", {
+      onsubmit: function (ev) {
+        ev.preventDefault(); err.hidden = true; btn.disabled = true;
+        if (mode === "login") idPost("/token", { grant_type: "password", username: email.value.trim(), password: pass.value }, true).then(function (t) { return done(t, email.value.trim()); }).catch(function (e) { fail(new Error(/invalid|No user/i.test(e.message) ? "That email and password do not match." : e.message)); });
+        else if (mode === "forgot") idPost("/recover", { email: email.value.trim() }).then(function () { renderAuth("If that email has a sign-in, a reset link is on its way."); }).catch(fail);
+        else if (mode === "invite") idPost("/verify", { token: tok, type: "signup", password: pass.value }).then(done).catch(fail);
+        else if (mode === "recovery") idPost("/verify", { token: tok, type: "recovery" }).then(function (t) {
+          return fetch(ID + "/user", { method: "PUT", headers: { authorization: "Bearer " + t.access_token, "content-type": "application/json" }, body: JSON.stringify({ password: pass.value }) }).then(function (r) { if (!r.ok) throw new Error("Could not save the new password."); return done(t); });
+        }).catch(fail);
+      },
+    },
+      mode === "login" || mode === "forgot" ? h("label", { class: "f" }, h("span", { text: "Email" }), email) : null,
+      mode !== "forgot" ? h("label", { class: "f" }, h("span", { text: mode === "login" ? "Password" : "New password" }), pass, mode !== "login" ? h("small", { text: "At least 8 characters." }) : null) : null,
+      btn
+    );
+    root.replaceChildren(h("div", { class: "auth" }, h("div", { class: "auth-card" },
+      h("img", { src: "/img/logo-stacked.png", alt: "Hartzog Interiors" }),
+      h("h1", { text: titles[mode] }), h("p", { class: "sub", text: subs[mode] }), info, err, form,
+      h("p", { style: "text-align:center;margin:16px 0 0" },
+        mode === "login" ? h("button", { class: "linkish", type: "button", text: "Forgot your password?", onclick: function () { renderAuth(null, "forgot"); } })
+          : h("button", { class: "linkish", type: "button", text: "Back to sign in", onclick: function () { renderAuth(); } }))
+    )));
+  }
+
+  // ---------- loading and publishing ----------
+  function loadAll() {
+    var keys = Object.keys(FILES);
+    return Promise.all(keys.map(function (k) {
+      return gitJson("/contents/" + FILES[k] + "?ref=" + BRANCH).then(function (j) { return JSON.parse(b64ToText(j.content)); });
+    })).then(function (vals) {
+      S.data = {}; S.orig = {};
+      keys.forEach(function (k, i) { S.data[k] = vals[i]; S.orig[k] = fileText(k); });
+      S.uploads = {}; S.previews = {};
+    });
+  }
+
+  function publish() {
+    if (S.busy || !isDirty()) return;
+    var problem = validate();
+    if (problem) { toast(problem, true); return; }
+    S.busy = true; render();
+    var changed = dirtyFiles();
+    var head;
+    gitJson("/branches/" + BRANCH).then(function (b) {
+      head = { sha: b.commit.sha, tree: b.commit.commit.tree.sha };
+      var paths = Object.keys(S.uploads);
+      // Images go up one at a time so a slow connection is not overwhelmed.
+      return paths.reduce(function (p, path) {
+        return p.then(function (acc) {
+          return gitJson("/git/blobs", { method: "POST", body: { content: S.uploads[path], encoding: "base64" } }).then(function (blob) {
+            acc.push({ path: path, mode: "100644", type: "blob", sha: blob.sha }); return acc;
+          });
+        });
+      }, Promise.resolve([]));
+    }).then(function (tree) {
+      changed.forEach(function (k) { tree.push({ path: FILES[k], mode: "100644", type: "blob", content: fileText(k) }); });
+      return gitJson("/git/trees", { method: "POST", body: { base_tree: head.tree, tree: tree } });
+    }).then(function (t) {
+      var who = (S.session && S.session.email) || "editor";
+      return gitJson("/git/commits", { method: "POST", body: { message: "Website editor: update " + changed.join(", ") + " (" + who + ")", tree: t.sha, parents: [head.sha] } });
+    }).then(function (c) {
+      return gitJson("/git/refs/heads/" + BRANCH, { method: "PATCH", body: { sha: c.sha } });
+    }).then(function () {
+      Object.keys(FILES).forEach(function (k) { S.orig[k] = fileText(k); });
+      S.uploads = {};
+      S.data.projects.projects.concat(S.data.posts.posts).forEach(function (x) { delete x._new; });
+      S.busy = false; render();
+      toast("Published. Your website will show the changes in a minute or two.");
+    }).catch(function (e) {
+      S.busy = false; render();
+      if (e.message !== "signed-out") toast("Could not publish: " + e.message + " Your changes are still here. Try again.", true);
+    });
+  }
+
+  // Checks that would otherwise leave a broken page on the website.
+  function validate() {
+    var seen = {}, i, p;
+    var projects = S.data.projects.projects, posts = S.data.posts.posts;
+    for (i = 0; i < projects.length; i++) {
+      p = projects[i];
+      if (!p.title.trim()) return "One of the projects has no name. Give it a name or delete it.";
+      if (!p.slug) p.slug = slugify(p.title);
+      if (seen[p.slug]) return "Two projects are both called \"" + p.title + "\". Please rename one.";
+      seen[p.slug] = 1;
+      if (!p.rows.length) return "\"" + p.title + "\" has no photos yet. Add at least one.";
+      if (!p.cover) p.cover = p.rows[0][0];
+      p.text = p.text.filter(function (t) { return t.trim(); });
+      p.rooms = p.rooms.filter(function (t) { return t.trim(); });
+    }
+    seen = {};
+    for (i = 0; i < posts.length; i++) {
+      p = posts[i];
+      if (!p.title.trim()) return "One of the blog posts has no title. Give it a title or delete it.";
+      if (!p.slug) p.slug = slugify(p.title);
+      if (seen[p.slug]) return "Two blog posts have the same title. Please rename one.";
+      seen[p.slug] = 1;
+    }
+    S.data.home.hero = S.data.home.hero.filter(function (s) { return s.img; });
+    if (!S.data.home.hero.length) return "The home page slideshow needs at least one photo.";
+    return "";
+  }
+
+  // ---------- photo upload: resized in the browser before it is sent ----------
+  function canvasBlob(canvas, type, q) { return new Promise(function (res) { canvas.toBlob(res, type, q); }); }
+  function blobB64(blob) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(",")[1]); };
+      r.onerror = rej; r.readAsDataURL(blob);
+    });
+  }
+  function addPhoto(file) {
+    var open = window.createImageBitmap
+      ? createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () { return createImageBitmap(file); })
+      : Promise.reject(new Error("unsupported"));
+    return open.then(function (bmp) {
+      var w0 = bmp.width, h0 = bmp.height;
+      var widths = [700, 1400, 2000].filter(function (w) { return w <= w0; });
+      if (!widths.length || (w0 < 2000 && widths[widths.length - 1] !== w0 && w0 - widths[widths.length - 1] > 200)) widths.push(Math.min(w0, 2000));
+      var name = "p-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      var ext = "webp";
+      return widths.reduce(function (p, w, i) {
+        return p.then(function () {
+          var c = document.createElement("canvas");
+          c.width = w; c.height = Math.round(h0 * w / w0);
+          var ctx = c.getContext("2d");
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(bmp, 0, 0, c.width, c.height);
+          return canvasBlob(c, ext === "webp" ? "image/webp" : "image/jpeg", 0.82).then(function (blob) {
+            // Some browsers cannot write WebP; fall back to JPEG for the whole set.
+            if (i === 0 && ext === "webp" && (!blob || blob.type !== "image/webp")) { ext = "jpg"; return canvasBlob(c, "image/jpeg", 0.85); }
+            return blob;
+          }).then(function (blob) {
+            if (i === 0) S.previews[name] = URL.createObjectURL(blob);
+            return blobB64(blob).then(function (b64) { S.uploads["public/img/" + name + "-" + w + "." + ext] = b64; });
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        var top = widths[widths.length - 1];
+        var m = { w: top, h: Math.round(h0 * top / w0), widths: widths };
+        if (ext !== "webp") m.ext = ext;
+        S.data.meta[name] = m;
+        return name;
+      });
+    }, function () {
+      throw new Error("That photo could not be read. Please use a JPG or PNG (iPhone HEIC photos need to be exported as JPG first).");
+    });
+  }
+  function pickPhotos(multiple, cb) {
+    var input = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", multiple: multiple });
+    input.addEventListener("change", function () {
+      var files = Array.prototype.slice.call(input.files || []);
+      if (!files.length) return;
+      toast("Preparing " + files.length + (files.length === 1 ? " photo…" : " photos…"));
+      files.reduce(function (p, f) { return p.then(function (acc) { return addPhoto(f).then(function (n) { acc.push(n); return acc; }); }); }, Promise.resolve([]))
+        .then(function (names) { cb(names); render(); }, function (e) { toast(e.message, true); });
+    });
+    input.click();
+  }
+
+  // ---------- form pieces ----------
+  var LABELS = { title: "Search title (the blue link in Google)", description: "Search description (the text under it in Google)", h: "Heading", p: "Paragraphs", q: "Question", a: "Answer", intro: "Introduction", text: "Text", bio: "About them", teamHeading: "Team heading", sideHeading: "Side heading", connectHeading: "Connect heading", empty: "Message when there are no posts", showRates: "Show the rates on the Investment page" };
+  var SKIP = { img: 1, hero: 1, cover: 1, alt: 1, heroAlt: 1, href: 1, slug: 1, id: 1, links: 1, tags: 1, ogImage: 1, projects: 1, rows: 1, ratios: 1, nav: 1, showRates: 1 };
+  var LONG = { text: 1, intro: 1, bio: 1, a: 1, lead: 1, description: 1, summary: 1, message: 1 };
+  function pretty(k) { return LABELS[k] || k.replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function changed() { updateStatus(); }
+
+  function field(obj, key, label, o) {
+    o = o || {};
+    var long = o.long != null ? o.long : LONG[key] || String(obj[key] || "").length > 70;
+    var el = long ? h("textarea", { rows: o.rows || 3 }) : h("input", { type: o.type || "text", placeholder: o.placeholder });
+    el.value = obj[key] == null ? "" : obj[key];
+    el.addEventListener("input", function () { obj[key] = el.value; if (o.after) o.after(el.value); changed(); });
+    return h("label", { class: "f" }, h("span", { text: label || pretty(key) }), el, o.hint ? h("small", { text: o.hint }) : null);
+  }
+  function check(obj, key, label) {
+    var el = h("input", { type: "checkbox", checked: !!obj[key] });
+    el.addEventListener("change", function () { obj[key] = el.checked; changed(); });
+    return h("label", { class: "check" }, el, h("span", { text: label || pretty(key) }));
+  }
+  function tools(arr, i) {
+    function mv(d) { return function () { var j = i + d; if (j < 0 || j >= arr.length) return; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; render(); }; }
+    return [
+      h("button", { class: "icon", type: "button", title: "Move up", "aria-label": "Move up", text: "↑", onclick: mv(-1) }),
+      h("button", { class: "icon", type: "button", title: "Move down", "aria-label": "Move down", text: "↓", onclick: mv(1) }),
+      h("button", { class: "icon", type: "button", title: "Remove", "aria-label": "Remove", text: "✕", onclick: function () { arr.splice(i, 1); render(); } }),
+    ];
+  }
+  function strList(arr, label, o) {
+    o = o || {};
+    return h("fieldset", { class: "grp" }, h("legend", { text: label }),
+      arr.map(function (v, i) {
+        var el = o.short ? h("input", { type: "text" }) : h("textarea", { rows: o.rows || 3 });
+        el.value = v;
+        el.addEventListener("input", function () { arr[i] = el.value; changed(); });
+        return h("div", { class: "strrow" }, el, tools(arr, i));
+      }),
+      h("button", { class: "btn ghost small", type: "button", text: "+ Add " + (o.noun || "another"), onclick: function () { arr.push(""); render(); } })
+    );
+  }
+  function blankLike(x) {
+    if (typeof x === "string") return "";
+    if (typeof x === "boolean") return false;
+    if (Array.isArray(x)) return typeof x[0] === "string" ? [""] : [];
+    var o = {};
+    Object.keys(x).forEach(function (k) { if (k !== "img" && k !== "alt") o[k] = blankLike(x[k]); });
+    return o;
+  }
+  function objList(arr, label, renderItem, blank, noun) {
+    return h("fieldset", { class: "grp" }, h("legend", { text: label }),
+      arr.map(function (it, i) { return h("div", { class: "item" }, h("div", { class: "item-tools" }, tools(arr, i)), renderItem(it, i)); }),
+      h("button", { class: "btn ghost small", type: "button", text: "+ Add " + (noun || "another"), onclick: function () { arr.push(typeof blank === "function" ? blank() : blank); render(); } })
+    );
+  }
+  function imageSlot(obj, key, altKey, label, o) {
+    o = o || {};
+    var src = thumb(obj[key]);
+    return h("div", { class: "slot" },
+      src ? h("img", { src: src, alt: "" }) : h("div", { class: "thumb", style: "width:150px;height:104px" }),
+      h("div", { class: "grow" },
+        h("p", { style: "margin:0 0 8px;font-weight:700", text: label || "Photo" }),
+        h("p", { style: "margin:0 0 10px" },
+          h("button", { class: "btn ghost small", type: "button", text: obj[key] ? "Replace photo" : "Add photo", onclick: function () { pickPhotos(false, function (n) { obj[key] = n[0]; }); } }),
+          o.removable && obj[key] ? h("button", { class: "btn danger small", type: "button", style: "margin-left:8px", text: "Remove", onclick: function () { delete obj[key]; render(); } }) : null),
+        altKey ? field(obj, altKey, "Describe the photo", { long: false, hint: "One plain sentence. Read aloud to people who cannot see it, and used by search engines." }) : null
+      ));
+  }
+  // Builds a form for any piece of content: text boxes for wording, lists for lists.
+  function autoForm(obj, o) {
+    o = o || {};
+    var out = [];
+    Object.keys(obj).forEach(function (k) {
+      var v = obj[k];
+      if ((k === "img" || k === "hero") && o.images !== false && typeof v === "string") { out.push(imageSlot(obj, k, k === "hero" ? "heroAlt" : "alt", "Photo")); return; }
+      if (SKIP[k] || (o.skip && o.skip[k])) return;
+      if (typeof v === "string") out.push(field(obj, k));
+      else if (typeof v === "boolean") out.push(check(obj, k));
+      else if (Array.isArray(v)) {
+        if (!v.length || typeof v[0] === "string") out.push(strList(v, pretty(k), { short: v.every(function (s) { return String(s).length < 60; }) && k !== "p" && k !== "bio" && k !== "paragraphs" }));
+        else out.push(objList(v, pretty(k), function (it) { return autoForm(it, o); }, function () { return blankLike(v[0]); }));
+      } else if (v && typeof v === "object") out.push(h("fieldset", { class: "grp" }, h("legend", { text: pretty(k) }), autoForm(v, o)));
+    });
+    return out;
+  }
+  function seo(obj) {
+    return h("details", { class: "more" }, h("summary", { text: "How this page appears in Google" }),
+      field(obj, "title", null, { long: false, hint: "Best under 60 characters." }),
+      field(obj, "description", null, { long: true, rows: 2, hint: "Best under 155 characters." }));
+  }
+  function backBtn(label) { return h("p", { class: "back" }, h("button", { class: "btn ghost small", type: "button", text: "← " + label, onclick: function () { S.sub = null; render(); } })); }
+
+  // ---------- tabs ----------
+  var TABS = [
+    ["overview", "Overview"], ["enquiries", "Form submissions"], ["projects", "Projects"], ["services", "Services and prices"],
+    ["location", "Location and hours"], ["blog", "Blog"], ["questions", "Questions and answers"], ["wording", "Page wording"],
+    ["photos", "Photos"], ["settings", "Site settings"], ["analytics", "Analytics"],
+  ];
+  var V = {};
+
+  V.overview = function () {
+    var newCount = S.enquiries ? S.enquiries.filter(function (e) { return !e.read && !e.fit; }).length : "–";
+    function go(t) { return function () { S.tab = t; S.sub = null; render(); }; }
+    return [
+      h("p", { class: "lead", text: "Make your changes in any section, then press Publish changes at the top. Nothing goes live until you publish, and one publish can carry as many changes as you like." }),
+      h("div", { class: "tiles" },
+        h("button", { class: "tile", type: "button", onclick: go("enquiries") }, h("b", { text: String(newCount) }), h("span", { text: "New enquiries" })),
+        h("button", { class: "tile", type: "button", onclick: go("projects") }, h("b", { text: String(S.data.projects.projects.length) }), h("span", { text: "Projects" })),
+        h("button", { class: "tile", type: "button", onclick: go("blog") }, h("b", { text: String(S.data.posts.posts.length) }), h("span", { text: "Blog posts" })),
+        h("button", { class: "tile", type: "button", onclick: go("questions") }, h("b", { text: String(S.data.pages.questions.faq.length) }), h("span", { text: "Questions" }))),
+      h("div", { class: "card" }, h("h2", { text: "Common jobs" }),
+        h("p", {}, h("button", { class: "btn ghost", type: "button", text: "Add a project", onclick: function () { S.tab = "projects"; newProject(); } }), " ",
+          h("button", { class: "btn ghost", type: "button", text: "Write a post", onclick: function () { S.tab = "blog"; newPost(); } }), " ",
+          h("button", { class: "btn ghost", type: "button", text: "Change hours", onclick: go("location") }), " ",
+          h("button", { class: "btn ghost", type: "button", text: "Announcement bar", onclick: go("settings") }))),
+    ];
+  };
+
+  // Form submissions
+  function loadEnquiries() {
+    return api(FN + "/submissions").then(function (r) {
+      if (r.status === 404) { S.enquiries = []; S.enqMissing = true; return; }
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Could not load enquiries."); S.enquiries = j.items || []; S.enqMissing = false; });
+    }).catch(function (e) { if (e.message !== "signed-out") { S.enquiries = S.enquiries || []; S.enqError = e.message; } });
+  }
+  function setEnquiry(item, patch) {
+    Object.assign(item, patch); render();
+    api(FN + "/submissions", { method: "POST", body: Object.assign({ id: item.id }, patch) }).then(function (r) { if (!r.ok) throw new Error(); }).catch(function () { toast("That change was not saved. Please try again.", true); });
+  }
+  V.enquiries = function () {
+    if (!S.enquiries) { loadEnquiries().then(render); return h("p", { class: "lead", text: "Loading enquiries…" }); }
+    var filters = [["all", "All"], ["new", "New"], ["fit", "Good fit"], ["not-fit", "Not a fit"]];
+    var list = S.enquiries.filter(function (e) {
+      return S.enqFilter === "all" || (S.enqFilter === "new" ? !e.read && !e.fit : e.fit === S.enqFilter);
+    });
+    return [
+      h("p", { class: "lead", text: "Everything sent through the contact form on the website. Mark each one so you can see at a glance which leads are worth your time." }),
+      S.enqMissing ? h("p", { class: "msg", text: "Enquiries will appear here once the site is connected to GitHub in Netlify. Until then they still arrive by email." }) : null,
+      S.enqError ? h("p", { class: "msg err", text: S.enqError }) : null,
+      h("div", { class: "chips" }, filters.map(function (f) { return h("button", { class: "chip", type: "button", "aria-pressed": String(S.enqFilter === f[0]), text: f[1], onclick: function () { S.enqFilter = f[0]; render(); } }); }),
+        h("button", { class: "chip", type: "button", text: "Refresh", onclick: function () { S.enquiries = null; render(); } })),
+      list.length ? list.map(function (e) {
+        var note = h("input", { type: "text", placeholder: "Add a note for yourself", value: e.note || "" });
+        note.addEventListener("change", function () { setEnquiry(e, { note: note.value }); });
+        return h("article", { class: "enq " + (e.fit || (!e.read ? "new" : "")) },
+          h("header", {}, h("b", { text: e.name || "(no name)" }), h("span", { class: "status", text: fmtDate(e.at) })),
+          h("p", { class: "metaLine" },
+            e.email ? h("a", { href: "mailto:" + e.email, text: e.email }) : null,
+            e.phone ? h("a", { href: "tel:" + e.phone.replace(/[^\d+]/g, ""), text: e.phone }) : null,
+            e.budget ? h("span", { text: "Budget: " + e.budget + "   " }) : null,
+            e.address ? h("span", { text: "Address: " + e.address }) : null),
+          e.subject ? h("p", { style: "margin:0 0 6px;font-weight:700", text: e.subject }) : null,
+          h("p", { class: "m", text: e.message || "" }),
+          h("div", { class: "acts" },
+            h("button", { class: "chip", type: "button", "aria-pressed": String(e.fit === "fit"), text: "Good fit", onclick: function () { setEnquiry(e, { fit: e.fit === "fit" ? "" : "fit", read: true }); } }),
+            h("button", { class: "chip", type: "button", "aria-pressed": String(e.fit === "not-fit"), text: "Not a fit", onclick: function () { setEnquiry(e, { fit: e.fit === "not-fit" ? "" : "not-fit", read: true }); } }),
+            !e.read && !e.fit ? h("button", { class: "chip", type: "button", text: "Mark as read", onclick: function () { setEnquiry(e, { read: true }); } }) : null,
+            h("button", { class: "btn danger small", type: "button", text: "Delete", onclick: function () {
+              if (!window.confirm("Delete this enquiry for good?")) return;
+              S.enquiries.splice(S.enquiries.indexOf(e), 1); render();
+              api(FN + "/submissions", { method: "POST", body: { id: e.id, remove: true } }).catch(function () {});
+            } })),
+          h("div", { style: "margin-top:10px" }, note));
+      }) : h("p", { class: "msg", text: "Nothing here yet." }),
+    ];
+  };
+
+  // Projects
+  function layoutRows(names) {
+    var pattern = [1, 3, 2], rows = [], i = 0, k = 0;
+    while (i < names.length) {
+      var n = Math.min(pattern[k % 3], names.length - i);
+      rows.push(names.slice(i, i + n)); i += n; k++;
+    }
+    return rows;
+  }
+  function setPhotos(p, names) { p.rows = layoutRows(names); delete p.ratios; }
+  function newProject() {
+    var p = { slug: "", title: "", cover: "", rows: [], place: "", tags: [], summary: "", text: [""], rooms: [], _new: true };
+    S.data.projects.projects.unshift(p); S.sub = p; render();
+  }
+  V.projects = function () {
+    var list = S.data.projects.projects;
+    if (S.sub && list.indexOf(S.sub) < 0) S.sub = null;
+    if (S.sub) return projectForm(S.sub);
+    return [
+      h("p", { class: "lead", text: "The projects in your portfolio, in the order they appear on the website. Use the arrows to reorder." }),
+      h("p", {}, h("button", { class: "btn", type: "button", text: "+ Add a project", onclick: newProject })),
+      h("div", { class: "rowlist" }, list.map(function (p, i) {
+        var n = p.rows.reduce(function (a, r) { return a + r.length; }, 0);
+        return h("div", { class: "rowitem" }, thumb(p.cover) ? h("img", { src: thumb(p.cover), alt: "" }) : h("div", { class: "thumb" }),
+          h("div", { class: "grow" }, h("b", { text: p.title || "(untitled)" }), h("span", { text: n + " photos" + (p.place ? " · " + p.place : "") })),
+          h("button", { class: "btn ghost small", type: "button", text: "Edit", onclick: function () { S.sub = p; render(); } }), tools(list, i).slice(0, 2));
+      })),
+    ];
+  };
+  function projectForm(p) {
+    var list = S.data.projects.projects;
+    var names = [].concat.apply([], p.rows);
+    var svc = S.data.pages.servicePages;
+    return [
+      backBtn("All projects"),
+      h("div", { class: "card" }, h("h2", { text: p._new ? "New project" : p.title }),
+        field(p, "title", "Project name", { long: false, after: function (v) { if (p._new) p.slug = slugify(v); } }),
+        field(p, "place", "Location (optional)", { long: false, hint: "For example: Lake Wawasee, Syracuse, Indiana. Leave empty to show none." }),
+        field(p, "summary", "One-sentence summary", { long: true, rows: 2, hint: "Shown at the top of the project page and in Google." }),
+        strList(p.text, "The story", { rows: 3, noun: "a paragraph" }),
+        strList(p.rooms, "Spaces", { short: true, noun: "a space" }),
+        h("fieldset", { class: "grp" }, h("legend", { text: "Services this project shows" }), svc.map(function (s) {
+          var el = h("input", { type: "checkbox", checked: p.tags.indexOf(s.slug) >= 0 });
+          el.addEventListener("change", function () { p.tags = svc.map(function (x) { return x.slug; }).filter(function (x) { return x === s.slug ? el.checked : p.tags.indexOf(x) >= 0; }); changed(); });
+          return h("label", { class: "check" }, el, h("span", { text: s.nav }));
+        }))),
+      h("div", { class: "card" }, h("h2", { text: "Photos" }),
+        imageSlot(p, "cover", null, "Cover photo (shown in the portfolio grid)"),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "Gallery photos appear in this order. The website arranges them in rows for you." }),
+        h("div", { class: "gal" }, names.map(function (n, i) {
+          function mv(d) { return function () { var j = i + d; if (j < 0 || j >= names.length) return; var t = names[i]; names[i] = names[j]; names[j] = t; setPhotos(p, names); render(); }; }
+          return h("figure", {}, h("img", { src: thumb(n), alt: "" }), h("figcaption", {},
+            h("span", {}, h("button", { class: "icon", type: "button", title: "Move earlier", "aria-label": "Move earlier", text: "←", onclick: mv(-1) }), h("button", { class: "icon", type: "button", title: "Move later", "aria-label": "Move later", text: "→", onclick: mv(1) })),
+            h("span", {}, h("button", { class: "icon", type: "button", title: "Use as cover", "aria-label": "Use as cover", text: "★", onclick: function () { p.cover = n; render(); } }), h("button", { class: "icon", type: "button", title: "Remove", "aria-label": "Remove", text: "✕", onclick: function () { names.splice(i, 1); setPhotos(p, names); render(); } }))));
+        })),
+        h("button", { class: "btn ghost", type: "button", text: "+ Add photos", onclick: function () { pickPhotos(true, function (added) { names = names.concat(added); setPhotos(p, names); if (!p.cover) p.cover = added[0]; }); } })),
+      h("p", {}, h("button", { class: "btn danger", type: "button", text: "Delete this project", onclick: function () {
+        if (!window.confirm("Remove \"" + (p.title || "this project") + "\" from the website?")) return;
+        list.splice(list.indexOf(p), 1); S.sub = null; render();
+      } })),
+    ];
+  }
+
+  // Services and prices
+  V.services = function () {
+    var pg = S.data.pages;
+    if (S.sub && pg.servicePages.indexOf(S.sub) >= 0) {
+      var s = S.sub;
+      return [backBtn("All services"), h("div", { class: "card" }, h("h2", { text: s.heading }),
+        field(s, "heading", "Page heading", { long: false, after: function (v) { s.nav = v; } }), field(s, "intro"),
+        imageSlot(s, "hero", "heroAlt", "Main photo"),
+        objList(s.sections, "Sections", function (it) { return [field(it, "h", null, { long: false }), strList(it.p, "Paragraphs", { noun: "a paragraph" }), imageSlot(it, "img", "alt", "Photo (optional)", { removable: true })]; }, function () { return { h: "", p: [""] }; }, "a section"),
+        strList(s.includes, "What is included", { short: true, noun: "a line" }),
+        objList(s.faq, "Common questions", function (it) { return [field(it, "q", null, { long: false }), field(it, "a")]; }, function () { return { q: "", a: "" }; }, "a question"),
+        seo(s))];
+    }
+    var rates = pg.welcome.rates;
+    return [
+      h("p", { class: "lead", text: "Each service has its own page. Your rates are shown on the private Welcome page, and on the public Investment page only if you switch that on." }),
+      h("div", { class: "card" }, h("h2", { text: "Service pages" }), h("div", { class: "rowlist" }, pg.servicePages.map(function (s) {
+        return h("div", { class: "rowitem" }, h("img", { src: thumb(s.hero), alt: "" }), h("div", { class: "grow" }, h("b", { text: s.heading }), h("span", { text: "/services/" + s.slug })),
+          h("button", { class: "btn ghost small", type: "button", text: "Edit", onclick: function () { S.sub = s; render(); } }));
+      }))),
+      h("div", { class: "card" }, h("h2", { text: "Rates" }),
+        check(pg.investment, "showRates", "Show these rates on the public Investment page"),
+        field(rates, "heading", null, { long: false }), field(rates, "text", "Introduction", { rows: 5 }),
+        objList(rates.items, "Rates", function (it) { return h("div", { class: "row2" }, field(it, "price", "Price", { long: false }), field(it, "label", "What it is for", { long: false })); }, function () { return { price: "", label: "" }; }, "a rate")),
+      h("div", { class: "card" }, h("h2", { text: "Services overview page" }), field(pg.services, "heading", null, { long: false }), field(pg.services, "intro"),
+        pg.services.blocks.map(function (b) { return h("fieldset", { class: "grp" }, h("legend", { text: b.heading }), field(b, "heading", null, { long: false }), field(b, "text"), strList(b.items, "List", { short: true, noun: "a line" }), imageSlot(b, "img", "alt", "Photo")); }),
+        seo(pg.services)),
+    ];
+  };
+
+  // Location and hours
+  V.location = function () {
+    var s = S.data.site, DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    return [
+      h("p", { class: "lead", text: "These details appear on every page, on the Contact page, and in the information search engines read about your business. Keep them identical to your Google Business Profile." }),
+      h("div", { class: "card" }, h("h2", { text: "Contact" }), h("div", { class: "row2" },
+        field(s, "phone", "Phone", { long: false, after: function (v) { var d = v.replace(/\D/g, ""); s.phoneHref = "+" + (d.length === 10 ? "1" + d : d); } }),
+        field(s, "email", "Email", { long: false, type: "email" }))),
+      h("div", { class: "card" }, h("h2", { text: "Address" }), field(s.address, "street", "Street", { long: false }),
+        h("div", { class: "row2" }, field(s.address, "city", "City", { long: false }), field(s.address, "state", "State", { long: false, after: function (v) { if (/^indiana$/i.test(v.trim())) s.address.stateCode = "IN"; } })),
+        h("div", { class: "row2" }, field(s.address, "zip", "ZIP code", { long: false }), field(s, "mapsUrl", "Google Maps link", { long: false }))),
+      h("div", { class: "card" }, h("h2", { text: "Hours" }),
+        strList(s.hours.display, "Hours as shown on the website", { short: true, noun: "a line" }),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "The fields below are what search engines read. Keep them in step with the lines above." }),
+        h("div", { class: "row2" }, field(s.hours, "opens", "Opens", { long: false, type: "time" }), field(s.hours, "closes", "Closes", { long: false, type: "time" })),
+        h("fieldset", { class: "grp" }, h("legend", { text: "Open on" }), DAYS.map(function (d) {
+          var el = h("input", { type: "checkbox", checked: s.hours.days.indexOf(d) >= 0 });
+          el.addEventListener("change", function () { s.hours.days = DAYS.filter(function (x) { return x === d ? el.checked : s.hours.days.indexOf(x) >= 0; }); changed(); });
+          return h("label", { class: "check" }, el, h("span", { text: d }));
+        }))),
+    ];
+  };
+
+  // Blog
+  function newPost() {
+    var p = { slug: "", title: "", date: new Date().toISOString().slice(0, 10), summary: "", body: [], published: true, _new: true };
+    S.data.posts.posts.unshift(p); S.sub = p; render();
+  }
+  V.blog = function () {
+    var list = S.data.posts.posts;
+    if (S.sub && list.indexOf(S.sub) < 0) S.sub = null;
+    if (S.sub) {
+      var p = S.sub;
+      var body = h("textarea", { rows: 16 });
+      body.value = (p.body || []).join("\n\n");
+      body.addEventListener("input", function () { p.body = body.value.split(/\n\s*\n/).map(function (t) { return t.trim(); }).filter(Boolean); changed(); });
+      return [backBtn("All posts"), h("div", { class: "card" }, h("h2", { text: p._new ? "New post" : p.title }),
+        field(p, "title", "Title", { long: false, after: function (v) { if (p._new) p.slug = slugify(v); } }),
+        h("div", { class: "row2" }, field(p, "date", "Date", { long: false, type: "date" }), h("div", { style: "padding-top:26px" }, check(p, "published", "Show this post on the website"))),
+        field(p, "summary", "Summary", { long: true, rows: 2, hint: "One or two sentences. Shown on the blog page and in Google." }),
+        imageSlot(p, "img", "alt", "Photo (optional)", { removable: true }),
+        h("label", { class: "f" }, h("span", { text: "Post" }), body, h("small", { text: "Leave an empty line between paragraphs. Start a line with ## to make it a heading." }))),
+        h("p", {}, h("button", { class: "btn danger", type: "button", text: "Delete this post", onclick: function () { if (!window.confirm("Delete this post?")) return; list.splice(list.indexOf(p), 1); S.sub = null; render(); } }))];
+    }
+    return [
+      h("p", { class: "lead", text: "Posts appear on the Blog page, newest first. A Blog link is added to the bottom of the website once there is at least one post." }),
+      h("p", {}, h("button", { class: "btn", type: "button", text: "+ Write a post", onclick: newPost })),
+      list.length ? h("div", { class: "rowlist" }, list.map(function (p) {
+        return h("div", { class: "rowitem" }, thumb(p.img) ? h("img", { src: thumb(p.img), alt: "" }) : h("div", { class: "thumb" }),
+          h("div", { class: "grow" }, h("b", { text: p.title || "(untitled)" }), h("span", { text: p.date + (p.published === false ? " · hidden" : "") })),
+          h("button", { class: "btn ghost small", type: "button", text: "Edit", onclick: function () { S.sub = p; render(); } }));
+      })) : h("p", { class: "msg", text: "No posts yet." }),
+    ];
+  };
+
+  V.questions = function () {
+    var q = S.data.pages.questions;
+    return [
+      h("p", { class: "lead", text: "Shown on the Questions page. Short, direct answers work best here: they are what search engines and AI assistants quote." }),
+      h("div", { class: "card" }, objList(q.faq, "Questions", function (it) { return [field(it, "q", null, { long: false }), field(it, "a", null, { rows: 3 })]; }, function () { return { q: "", a: "" }; }, "a question")),
+      h("div", { class: "card" }, h("h3", { text: "Page heading" }), field(q, "heading", null, { long: false }), field(q, "intro", null, { long: false }), seo(q)),
+    ];
+  };
+
+  // Page wording
+  V.wording = function () {
+    var d = S.data, pg = d.pages;
+    var pagesList = [
+      ["Home", d.home], ["Portfolio", pg.work], ["About", pg.about], ["Contact", pg.contact], ["Process", pg.process], ["Investment", pg.investment], ["Blog page", pg.blog],
+    ].concat(pg.areaPages.map(function (a) { return ["Area: " + a.heading, a]; })).concat([["Thank-you page", pg.thankYou], ["Welcome page (private)", pg.welcome], ["Page not found", pg.notFound], ["Let's Connect section", d.site.connect]]);
+    var cur = pagesList.filter(function (x) { return x[1] === S.sub; })[0];
+    if (cur) return [backBtn("All pages"), h("div", { class: "card" }, h("h2", { text: cur[0] }), autoForm(cur[1], { images: false, skip: { title: 1, description: 1, rates: 1, button: 1 } }), cur[1].title ? seo(cur[1]) : null)];
+    return [
+      h("p", { class: "lead", text: "The wording on each page. Services, projects, questions and blog posts have their own sections in the menu." }),
+      h("div", { class: "rowlist" }, pagesList.map(function (x) { return h("div", { class: "rowitem" }, h("div", { class: "grow" }, h("b", { text: x[0] })), h("button", { class: "btn ghost small", type: "button", text: "Edit", onclick: function () { S.sub = x[1]; render(); } })); })),
+    ];
+  };
+
+  // Photos: every fixed photo outside the project galleries
+  V.photos = function () {
+    var d = S.data, pg = d.pages;
+    function card(title) { return h("div", { class: "card" }, h("h2", { text: title }), Array.prototype.slice.call(arguments, 1)); }
+    return [
+      h("p", { class: "lead", text: "Replace any photo on the main pages. Project photos are in Projects; photos on service pages are in Services and prices. Photos are resized for the web automatically." }),
+      card("Home page slideshow",
+        objList(d.home.hero, "Slides", function (it) { return imageSlot(it, "img", "alt", "Slide"); }, function () { return { img: "", alt: "" }; }, "a slide")),
+      card("Home page", d.home.services.tiles.map(function (t) { return imageSlot(t, "img", t.alt != null ? "alt" : null, "Services tile: " + (t.label || t.heading || "")); }), imageSlot(d.home.about, "img", "alt", "About section")),
+      card("About page", imageSlot(pg.about, "img", "alt", "Studio photo"), imageSlot(pg.about.lead, "img", null, pg.about.lead.name), pg.about.team.map(function (m) { return imageSlot(m, "img", null, m.name); })),
+      card("Process and Investment", imageSlot(pg.process, "img", "alt", "Process page"), imageSlot(pg.investment, "img", "alt", "Investment page")),
+      card("Area pages", pg.areaPages.map(function (a) { return [imageSlot(a, "hero", "heroAlt", a.heading + ": main photo"), a.sections.filter(function (s) { return s.img; }).map(function (s) { return imageSlot(s, "img", "alt", a.heading + ": " + s.h); })]; })),
+      card("Welcome page (private)", imageSlot(pg.welcome, "hero", "heroAlt", "Main photo"), pg.welcome.photos.map(function (p, i) { return imageSlot(p, "img", "alt", "Photo " + (i + 1)); })),
+    ];
+  };
+
+  V.settings = function () {
+    var s = S.data.site;
+    return [
+      h("div", { class: "card" }, h("h2", { text: "Announcement bar" }),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "A thin bar across the top of every page. Good for a closure, an event or a short notice." }),
+        check(s.announcement, "on", "Show the announcement bar"),
+        field(s.announcement, "text", "Message", { long: false }),
+        h("div", { class: "row2" }, field(s.announcement, "linkLabel", "Link words (optional)", { long: false, placeholder: "Learn more" }), field(s.announcement, "href", "Link address (optional)", { long: false, placeholder: "/contact" }))),
+      h("div", { class: "card" }, h("h2", { text: "Social links" }), field(s.social, "facebook", "Facebook", { long: false }), field(s.social, "instagram", "Instagram", { long: false })),
+      h("div", { class: "card" }, h("h2", { text: "Footer" }), field(s, "copyright", "Copyright line", { long: false })),
+      h("div", { class: "card" }, h("h2", { text: "Your sign-in" }), h("p", { text: "Signed in as " + ((S.session && S.session.email) || "") + "." }),
+        h("p", { class: "hint", text: "To change your password, sign out and choose \"Forgot your password?\" on the sign-in screen." })),
+    ];
+  };
+
+  // Analytics
+  function chart(rows) {
+    if (!rows.length) return null;
+    var W = 900, H = 200, P = 6, max = Math.max.apply(null, rows.map(function (r) { return r[1]; })) || 1;
+    var pts = rows.map(function (r, i) { return (P + (W - 2 * P) * (rows.length === 1 ? 0.5 : i / (rows.length - 1))).toFixed(1) + "," + (H - P - (H - 2 * P) * r[1] / max).toFixed(1); }).join(" ");
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Visitors per day"); svg.style.width = "100%";
+    var line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    line.setAttribute("points", pts); line.setAttribute("fill", "none"); line.setAttribute("stroke", "#7a5cc0"); line.setAttribute("stroke-width", "2.5");
+    svg.appendChild(line);
+    return svg;
+  }
+  function table(head, rows) {
+    return h("table", { class: "t" }, h("thead", {}, h("tr", {}, head.map(function (x) { return h("th", { text: x }); }))),
+      h("tbody", {}, rows.map(function (r) { return h("tr", {}, r.map(function (c) { return h("td", { text: typeof c === "number" ? c.toLocaleString() : c }); })); })));
+  }
+  V.analytics = function () {
+    var a = S.analytics;
+    if (!a || a.days !== S.days && !a.loading) {
+      S.analytics = { loading: true, days: S.days };
+      api(FN + "/analytics?days=" + S.days).then(function (r) { if (r.status === 404) return { missing: true }; return r.json(); })
+        .then(function (j) { j.days = S.days; S.analytics = j; render(); }, function (e) { if (e.message !== "signed-out") { S.analytics = { days: S.days, error: "Could not load analytics." }; render(); } });
+      return h("p", { class: "lead", text: "Loading analytics…" });
+    }
+    if (a.loading) return h("p", { class: "lead", text: "Loading analytics…" });
+    var range = h("div", { class: "chips" }, [7, 28, 90].map(function (d) { return h("button", { class: "chip", type: "button", "aria-pressed": String(S.days === d), text: "Last " + d + " days", onclick: function () { S.days = d; S.analytics = null; render(); } }); }));
+    if (a.missing || a.connected === false) return [h("div", { class: "card" }, h("h2", { text: "Google Analytics is not connected yet" }),
+      h("p", { text: "Your website already sends visits to Google Analytics. To show the numbers here, House Edge Marketing needs to add two settings in Netlify (the property number and a read-only key). Once that is done this page fills in by itself." }))];
+    if (a.error) return [range, h("p", { class: "msg err", text: a.error })];
+    var t = a.totals, mins = Math.floor(t.avgSeconds / 60) + "m " + (t.avgSeconds % 60) + "s";
+    return [
+      h("p", { class: "lead", text: "From Google Analytics, up to yesterday." }), range,
+      h("div", { class: "tiles" },
+        h("div", { class: "tile" }, h("b", { text: t.visitors.toLocaleString() }), h("span", { text: "Visitors" })),
+        h("div", { class: "tile" }, h("b", { text: t.visits.toLocaleString() }), h("span", { text: "Visits" })),
+        h("div", { class: "tile" }, h("b", { text: t.pageViews.toLocaleString() }), h("span", { text: "Pages viewed" })),
+        h("div", { class: "tile" }, h("b", { text: mins }), h("span", { text: "Average visit" }))),
+      h("div", { class: "card" }, h("h2", { text: "Visitors per day" }), chart(a.byDay)),
+      h("div", { class: "card" }, h("h2", { text: "Most viewed pages" }), table(["Page", "Views"], a.pages)),
+      h("div", { class: "row2" },
+        h("div", { class: "card" }, h("h2", { text: "How people found you" }), table(["Source", "Visits"], a.channels)),
+        h("div", { class: "card" }, h("h2", { text: "Where they are" }), table(["City", "Visitors"], a.cities))),
+    ];
+  };
+
+  // ---------- frame ----------
+  var statusEl, publishEl;
+  function updateStatus() {
+    if (!statusEl) return;
+    var d = isDirty();
+    statusEl.textContent = S.busy ? "Publishing…" : d ? "You have unpublished changes" : "Everything is published";
+    statusEl.className = "status" + (d ? " dirty" : "");
+    publishEl.disabled = !d || S.busy;
+  }
+  function render() {
+    if (!S.data) return;
+    var y = window.scrollY;
+    var title = TABS.filter(function (t) { return t[0] === S.tab; })[0][1];
+    var newCount = S.enquiries ? S.enquiries.filter(function (e) { return !e.read && !e.fit; }).length : 0;
+    var side = h("nav", { class: "side", "aria-label": "Editor sections" },
+      h("div", { class: "brand" }, "Hartzog", h("small", { text: "Website editor" })),
+      TABS.map(function (t) {
+        return h("button", { type: "button", "aria-current": S.tab === t[0] ? "page" : null, onclick: function () { S.tab = t[0]; S.sub = null; side.classList.remove("open"); render(); window.scrollTo(0, 0); } },
+          t[1], t[0] === "enquiries" && newCount ? h("span", { class: "count", text: String(newCount) }) : null);
+      }),
+      h("a", { class: "navlink", href: "/", target: "_blank", rel: "noopener", text: "View website ↗" }),
+      h("div", { class: "foot" }, (S.session && S.session.email) || "", h("br"),
+        h("button", { type: "button", text: "Sign out", onclick: function () {
+          if (isDirty() && !window.confirm("You have changes that are not published. Sign out anyway?")) return;
+          var tk = S.session && S.session.access_token; clearSession(); S.data = null;
+          if (tk) fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + tk } }).catch(function () {});
+          renderAuth();
+        } })));
+    statusEl = h("span", { class: "status" });
+    publishEl = h("button", { class: "btn", type: "button", text: "Publish changes", onclick: publish });
+    var body = V[S.tab]();
+    root.replaceChildren(h("div", { class: "shell" }, side,
+      h("div", { class: "main" },
+        h("div", { class: "top" },
+          h("div", { style: "display:flex;gap:10px;align-items:center" }, h("button", { class: "btn ghost small menu-btn", type: "button", text: "Menu", onclick: function () { side.classList.toggle("open"); } }), h("h1", { text: title })),
+          h("div", { class: "acts" }, statusEl, isDirty() && !S.busy ? h("button", { class: "btn ghost small", type: "button", text: "Discard", onclick: function () { if (window.confirm("Throw away every change you have not published?")) { S.data = null; boot(); } } }) : null, publishEl)),
+        h("div", { class: "content" }, body))));
+    updateStatus();
+    window.scrollTo(0, y);
+  }
+
+  function boot() {
+    root.replaceChildren(h("p", { class: "boot", text: "Loading your website…" }));
+    loadAll().then(function () {
+      // New items carry a private marker while being written; never save it.
+      render();
+      loadEnquiries().then(function () { if (S.data) render(); });
+    }).catch(function (e) {
+      if (e.message === "signed-out") return;
+      root.replaceChildren(h("div", { class: "auth" }, h("div", { class: "auth-card" }, h("h1", { text: "The editor could not load" }),
+        h("p", { class: "msg err", text: e.status === 404 || /not found|git gateway/i.test(e.message) ? "The website is not connected to its saved files yet (Git Gateway is not switched on in Netlify)." : e.message }),
+        h("button", { class: "btn wide", type: "button", text: "Try again", onclick: boot }),
+        h("p", { style: "text-align:center;margin:14px 0 0" }, h("button", { class: "linkish", type: "button", text: "Sign out", onclick: function () { clearSession(); renderAuth(); } })))));
+    });
+  }
+
+  window.addEventListener("beforeunload", function (e) { if (S.data && isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ---------- start ----------
+  var hash = location.hash.replace(/^#\/?/, "");
+  var m = hash.match(/(invite|recovery|confirmation)_token=([^&]+)/);
+  if (m && m[1] === "invite") renderAuth(null, "invite", m[2]);
+  else if (m && m[1] === "recovery") renderAuth(null, "recovery", m[2]);
+  else if (m && m[1] === "confirmation") idPost("/verify", { token: m[2], type: "signup" }).then(function (t) { saveSession(t); history.replaceState(null, "", location.pathname); boot(); }, function () { renderAuth("That link has expired. Please sign in."); });
+  else {
+    try { S.session = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { S.session = null; }
+    if (S.session && S.session.refresh_token) boot(); else renderAuth();
+  }
+})();

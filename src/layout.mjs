@@ -5,10 +5,26 @@ export const esc = (s = "") =>
 // Responsive image. `meta` is public/img/_meta.json; `sizes` is the CSS sizes hint.
 export function img(meta, name, alt, { sizes = "100vw", cls = "", eager = false } = {}) {
   const m = meta[name];
-  if (!m) throw new Error(`Missing image: ${name}`);
-  const srcset = m.widths.map((w) => `/img/${name}-${w}.webp ${w}w`).join(", ");
+  if (!m) { console.warn(`Missing image skipped: ${name}`); return ""; }
+  const ext = m.ext || "webp";
+  const srcset = m.widths.map((w) => `/img/${name}-${w}.${ext} ${w}w`).join(", ");
   const largest = m.widths[m.widths.length - 1];
-  return `<img src="/img/${name}-${largest}.webp" srcset="${srcset}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""}${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+  return `<img src="/img/${name}-${largest}.${ext}" srcset="${srcset}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""}${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+}
+
+// URL of an image at (or just above) the wanted width, for share previews.
+export function imgUrl(meta, name, want = 1400) {
+  const m = meta[name];
+  if (!m) return null;
+  const w = m.widths.find((x) => x >= want) || m.widths[m.widths.length - 1];
+  return `/img/${name}-${w}.${m.ext || "webp"}`;
+}
+
+function announcementBar(site) {
+  const a = site.announcement;
+  if (!a || !a.on || !a.text) return "";
+  const link = a.href && a.linkLabel ? ` <a href="${esc(a.href)}">${esc(a.linkLabel)}</a>` : "";
+  return `<div class="announce" role="region" aria-label="Announcement"><p>${esc(a.text)}${link}</p></div>\n`;
 }
 
 function businessJsonLd(site) {
@@ -139,7 +155,7 @@ ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
 <a class="skip" href="#main">Skip to content</a>
-${headerHtml}
+${announcementBar(site)}${headerHtml}
 <main id="main">
 ${body}
 ${connect ? connectSection(site) : ""}

@@ -725,7 +725,8 @@
    }
   ],
   "img": "downtown-condo-01",
-  "alt": "Marble kitchen island and range wall"
+  "alt": "Marble kitchen island and range wall",
+  "showRates": false
  },
  "questions": {
   "title": "Questions About Working With an Interior Designer | Hartzog Interiors",
@@ -774,5 +775,12 @@
     "a": "Monday through Friday, 9am to 5pm Eastern."
    }
   ]
+ },
+ "blog": {
+  "title": "Blog | Hartzog Interiors, Fort Wayne Interior Design",
+  "description": "Design ideas, project notes and remodeling advice from Hartzog Interiors in Fort Wayne, Indiana.",
+  "heading": "Blog",
+  "intro": "Design ideas, project notes and remodeling advice from our studio.",
+  "empty": "New posts are on the way. Check back soon."
  }
 }

@@ -2,7 +2,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { page } from "./src/layout.mjs";
+import { page, imgUrl } from "./src/layout.mjs";
 import home from "./src/pages/home.mjs";
 import * as inner from "./src/pages/inner.mjs";
 
@@ -19,6 +19,9 @@ const meta = read("public/img/_meta.json");
 
 const pages = read("content/pages.json");
 const { projects } = read("content/projects.json");
+const posts = read("content/posts.json").posts.filter((p) => p.published !== false).sort((a, b) => (a.date < b.date ? 1 : -1));
+// The footer shows a Blog link once there is at least one post.
+if (posts.length) site.footerLinks = [...(site.footerLinks || []), { label: "Blog", href: "/blog" }];
 
 // Structured data helpers.
 const crumbs = (items) => ({
@@ -52,23 +55,34 @@ const routes = [
       title: `${p.title} | Interior Design Project | Hartzog Interiors`,
       pageTitle: p.title,
       description: p.summary ? `${p.title}${p.place ? `, ${p.place}` : ""}. ${p.summary} An interior design project by Hartzog Interiors.` : `${p.title}: an interior design project by Hartzog Interiors of Fort Wayne, Indiana.`,
-      ogImage: `/img/${p.cover}-1000.webp`,
+      ogImage: imgUrl(meta, p.cover, 1000),
     },
     template: ({ content, meta }) => inner.project({ content: { ...content, title: content.pageTitle }, meta, services: pages.servicePages }),
     jsonLd: [crumbs([["Portfolio", "/work"], [p.title, `/projects/${p.slug}`]])],
   })),
   ...pages.servicePages.map((c) => ({
-    path: `/services/${c.slug}`, content: c, ogImage: `/img/${c.hero}-1400.webp`,
+    path: `/services/${c.slug}`, content: c, ogImage: imgUrl(meta, c.hero),
     template: (a) => inner.article({ ...a, kind: "service" }),
     jsonLd: [serviceLd(c), faqLd(c.faq), crumbs([["Services", "/services"], [c.heading, `/services/${c.slug}`]])],
   })),
   ...pages.areaPages.map((c) => ({
-    path: `/areas/${c.slug}`, content: c, ogImage: `/img/${c.hero}-1400.webp`,
+    path: `/areas/${c.slug}`, content: c, ogImage: imgUrl(meta, c.hero),
     template: (a) => inner.article({ ...a, kind: "area" }),
     jsonLd: [crumbs([[c.heading, `/areas/${c.slug}`]])],
   })),
   { path: "/process", content: pages.process, template: inner.process },
-  { path: "/investment", content: pages.investment, template: inner.investment },
+  { path: "/investment", content: { ...pages.investment, rates: pages.welcome.rates }, template: inner.investment },
+  { path: "/blog", content: pages.blog, template: (a) => inner.blogIndex({ ...a, posts }), noindex: posts.length === 0 },
+  ...posts.map((p) => ({
+    path: `/blog/${p.slug}`,
+    content: { ...p, title: `${p.title} | Hartzog Interiors`, pageTitle: p.title, description: p.summary || p.title },
+    ogImage: p.img ? imgUrl(meta, p.img) : undefined,
+    template: inner.blogPost,
+    jsonLd: [
+      { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, datePublished: p.date, description: p.summary || "", author: { "@type": "Organization", name: site.name }, publisher: { "@id": `${site.url}/#business` }, mainEntityOfPage: `${site.url}/blog/${p.slug}`, ...(p.img && meta[p.img] ? { image: site.url + imgUrl(meta, p.img) } : {}) },
+      crumbs([["Blog", "/blog"], [p.title, `/blog/${p.slug}`]]),
+    ],
+  })),
   { path: "/questions", content: pages.questions, template: inner.questions, jsonLd: [faqLd(pages.questions.faq)] },
 ];
 
@@ -96,6 +110,6 @@ writeFileSync(
     built.map((p) => `  <url><loc>${site.url}${p === "/" ? "/" : p}</loc><lastmod>${today}</lastmod></url>`).join("\n") +
     `\n</urlset>\n`
 );
-writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`);
+writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: ${site.url}/sitemap.xml\n`);
 
 console.log(`Built ${routes.length} pages (${built.length} in the sitemap)`);

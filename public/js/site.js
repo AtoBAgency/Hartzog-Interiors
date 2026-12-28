@@ -1,5 +1,6 @@
 // Hartzog Interiors — small behaviours: phone menu and the home slideshow.
 (function () {
+  if (/(invite|recovery|confirmation|email_change)_token=/.test(location.hash) && location.pathname.indexOf("/admin") !== 0) { location.replace("/admin/" + location.hash); return; }
   var toggle = document.querySelector(".menu-toggle");
   var nav = document.getElementById("site-nav");
   if (toggle && nav) {
