@@ -5,9 +5,11 @@
 //   EMAIL_FROM       for example: Hartzog Interiors <hello@hartzoginteriors.com>
 import { getStore } from "@netlify/blobs";
 import { randomBytes, randomUUID } from "node:crypto";
+import { renderEmail, renderText, textToBlocks } from "./email-render.mjs";
 
 export const clientsStore = () => getStore("crm-clients");
 export const configStore = () => getStore("crm-config");
+export const imageStore = () => getStore("crm-images");
 export const newId = () => randomUUID();
 export const newToken = () => randomBytes(16).toString("hex");
 export const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
@@ -26,6 +28,7 @@ export const DEFAULTS = {
   replyTo: "info@hartzoginteriors.com",
   address: "Hartzog Interiors, 1116 East State Blvd, Fort Wayne, Indiana 46805",
   reviewUrl: "",
+  design: { font: "modern", color: "#1f1f1f" },
   // Every automatic email starts switched off, so nothing is sent until the wording has been approved.
   statusEmails: {
     pending: { on: false, subject: "Next steps for your project", body: "Hi {first_name},\n\nThank you for choosing Hartzog Interiors. We are getting everything ready for {project} and will be in touch shortly with next steps and timing.\n\nIf you have questions in the meantime, just reply to this email." + SIGN },
@@ -42,6 +45,7 @@ export async function loadSettings() {
   s.statusEmails = { ...DEFAULTS.statusEmails, ...(saved.statusEmails || {}) };
   s.review = { ...DEFAULTS.review, ...(saved.review || {}) };
   s.checkin = { ...DEFAULTS.checkin, ...(saved.checkin || {}) };
+  s.design = { ...DEFAULTS.design, ...(saved.design || {}) };
   if (!Array.isArray(s.statuses) || !s.statuses.some((x) => x.id === "complete")) s.statuses = DEFAULTS.statuses;
   return s;
 }
@@ -52,32 +56,27 @@ export async function listClients() {
   return (await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })))).filter(Boolean);
 }
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const SITE = { name: "Hartzog Interiors", instagram: "https://www.instagram.com/hartzoginteriors/", facebook: "https://www.facebook.com/hartzoginteriors/" };
+export const siteInfo = (settings) => ({ ...SITE, url: siteUrl(), address: settings.address, instagram: settings.instagram || SITE.instagram, facebook: settings.facebook || SITE.facebook });
+export const unsubUrl = (client) => `${siteUrl()}/.netlify/functions/unsubscribe?id=${encodeURIComponent(client.id)}&t=${encodeURIComponent(client.token || "")}`;
 
-// Turns a plain-text template into a finished email for one client.
-export function buildEmail({ subject, body }, client, settings, { marketing = true } = {}) {
+// Finishes one email for one client. `email` is { subject, preheader, blocks }.
+export function buildMessage(email, client, settings, { marketing = true } = {}) {
   const first = (client.name || "").trim().split(/\s+/)[0] || "there";
-  const vars = { first_name: first, name: client.name || "", project: client.project || "your project", review_link: settings.reviewUrl || "" };
-  const fill = (t) => String(t || "").replace(/\{(first_name|name|project|review_link)\}/g, (_, k) => vars[k]);
-  const unsub = `${siteUrl()}/.netlify/functions/unsubscribe?id=${encodeURIComponent(client.id)}&t=${encodeURIComponent(client.token || "")}`;
-  const text = fill(body);
-  const paras = text.split(/\n\s*\n/).map((p) => {
-    const t = p.trim();
-    if (settings.reviewUrl && t === settings.reviewUrl) return `<p style="margin:26px 0"><a href="${esc(t)}" style="background:#1f1f1f;color:#ffffff;padding:13px 24px;text-decoration:none;font-weight:bold;display:inline-block">Leave a Google review</a></p>`;
-    return `<p style="margin:0 0 16px">${esc(t).replace(/\n/g, "<br>").replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#1f1f1f">$1</a>')}</p>`;
-  }).join("\n");
-  const foot = marketing
-    ? `${esc(settings.address)}<br><a href="${unsub}" style="color:#8a8a8a">Unsubscribe</a>`
-    : esc(settings.address);
-  const html = `<!doctype html><html><body style="margin:0;background:#f6f1ee;padding:28px 12px;font-family:Helvetica,Arial,sans-serif;color:#303030;font-size:16px;line-height:1.6"><div style="max-width:560px;margin:0 auto;background:#ffffff;padding:34px 34px 22px">${paras}</div><p style="max-width:560px;margin:16px auto 0;font-size:12px;line-height:1.5;color:#8a8a8a;text-align:center">${foot}</p></body></html>`;
+  const vars = { first_name: first, name: client.name || "", project: client.project || "your project" };
+  const opts = { vars, unsubUrl: unsubUrl(client), reviewUrl: settings.reviewUrl, marketing };
+  const fill = (t) => String(t || "").replace(/\{(first_name|name|project)\}/g, (_, k) => vars[k]);
   const msg = {
-    from: process.env.EMAIL_FROM, to: [client.email], subject: fill(subject), html,
-    text: text + "\n\n--\n" + settings.address + (marketing ? "\nUnsubscribe: " + unsub : ""),
+    from: process.env.EMAIL_FROM, to: [client.email], subject: fill(email.subject),
+    html: renderEmail(email, settings.design, siteInfo(settings), opts),
+    text: renderText(email, siteInfo(settings), opts),
   };
   if (settings.replyTo) msg.reply_to = settings.replyTo;
-  if (marketing) msg.headers = { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+  if (marketing) msg.headers = { "List-Unsubscribe": `<${opts.unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
   return msg;
 }
+// The written emails (status, review, check-in) use the same design as the newsletter.
+export const buildEmail = (tpl, client, settings, o) => buildMessage({ subject: tpl.subject, blocks: textToBlocks(tpl.body) }, client, settings, o);
 
 // Sends up to a few hundred messages, 100 per request. Returns how many were accepted.
 export async function sendEmails(messages) {

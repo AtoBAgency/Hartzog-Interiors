@@ -1,7 +1,16 @@
 // The editor's Clients and Emails tabs. Signed-in editors only.
 import { connectLambda } from "@netlify/blobs";
 import { json, signedIn } from "./_auth.mjs";
-import { buildEmail, canEmail, clientsStore, configStore, emailReady, listClients, loadSettings, logSend, newId, newToken, sendEmails } from "../lib/crm.mjs";
+import { buildEmail, buildMessage, canEmail, clientsStore, configStore, emailReady, imageStore, listClients, loadSettings, logSend, newId, newToken, sendEmails, siteUrl } from "../lib/crm.mjs";
+
+// Keeps only what a newsletter block is allowed to contain.
+const TYPES = ["heading", "text", "image", "button", "project", "divider", "review"];
+const cleanBlocks = (list) => (Array.isArray(list) ? list : []).filter((b) => b && TYPES.includes(b.type)).slice(0, 60).map((b) => {
+  const o = { type: b.type };
+  for (const k of ["text", "src", "alt", "url", "caption", "label", "title", "note", "align", "size"]) if (typeof b[k] === "string") o[k] = b[k].slice(0, k === "text" ? 8000 : 600);
+  return o;
+});
+const cleanNews = (n) => ({ subject: str(n && n.subject, 200).trim(), preheader: str(n && n.preheader, 200).trim(), blocks: cleanBlocks(n && n.blocks) });
 
 const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 const FIELDS = { name: 200, email: 200, phone: 60, address: 300, project: 200, notes: 8000, started: 10, completedAt: 30, enquiryId: 80 };
@@ -13,9 +22,9 @@ export const handler = async (event, context) => {
   const store = clientsStore();
   try {
     if (event.httpMethod === "GET") {
-      const [clients, settings, news] = await Promise.all([listClients(), loadSettings(), configStore().get("newsletters", { type: "json" })]);
+      const [clients, settings, news, draft] = await Promise.all([listClients(), loadSettings(), configStore().get("newsletters", { type: "json" }), configStore().get("draft", { type: "json" })]);
       clients.sort((a, b) => (a.updated < b.updated ? 1 : -1));
-      return json(200, { clients, settings, newsletters: news || [], emailReady: emailReady(), me: user.email || "" });
+      return json(200, { clients, settings, newsletters: news || [], draft: draft || null, emailReady: emailReady(), me: user.email || "", siteUrl: siteUrl() });
     }
     if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed." });
     const body = JSON.parse(event.body || "{}");
@@ -56,9 +65,21 @@ export const handler = async (event, context) => {
       if (!statuses.some((x) => x.id === "complete")) return json(400, { error: "The \"Project complete\" status cannot be removed. Review requests and check-ins depend on it." });
       const statusEmails = {};
       for (const st of statuses) { const t = s.statusEmails && s.statusEmails[st.id]; if (t) statusEmails[st.id] = tpl(t, settings.statusEmails[st.id] || { subject: "An update on your project", body: "Hi {first_name},\n\n" }); }
-      const next = { statuses, statusEmails, replyTo: str(s.replyTo, 200).trim(), address: str(s.address, 300).trim() || settings.address, reviewUrl: /^https:\/\//.test(s.reviewUrl || "") ? str(s.reviewUrl, 500).trim() : "", review: tpl(s.review, settings.review), checkin: tpl(s.checkin, settings.checkin) };
+      const design = { font: ["modern", "elegant", "classic"].includes(s.design && s.design.font) ? s.design.font : "modern", color: /^#[0-9a-f]{6}$/i.test((s.design && s.design.color) || "") ? s.design.color : "#1f1f1f" };
+      const next = { design, statuses, statusEmails, replyTo: str(s.replyTo, 200).trim(), address: str(s.address, 300).trim() || settings.address, reviewUrl: /^https:\/\//.test(s.reviewUrl || "") ? str(s.reviewUrl, 500).trim() : "", review: tpl(s.review, settings.review), checkin: tpl(s.checkin, settings.checkin) };
       await configStore().setJSON("settings", next);
       return json(200, { settings: await loadSettings() });
+    }
+
+    if (body.action === "draft") { const d = cleanNews(body.newsletter); await configStore().setJSON("draft", d); return json(200, { draft: d }); }
+
+    // A photo for a newsletter, already resized by the editor. Stored privately and served by the email-image function.
+    if (body.action === "image") {
+      const data = str(body.data, 2_000_000);
+      if (!/^[A-Za-z0-9+/=]+$/.test(data) || data.length < 100) return json(400, { error: "That photo could not be saved." });
+      const id = newId();
+      await imageStore().set(id, data);
+      return json(200, { url: `${siteUrl()}/.netlify/functions/email-image?id=${id}` });
     }
 
     // Everything below sends email.
@@ -67,7 +88,9 @@ export const handler = async (event, context) => {
     if (body.action === "test") {
       if (!user.email) return json(400, { error: "Your sign-in has no email address." });
       const sample = { id: "test", token: "test", name: "Jordan Sample", email: user.email, project: "your kitchen remodel" };
-      await sendEmails([buildEmail({ subject: "[Test] " + str(body.subject, 200), body: str(body.body, 20000) }, sample, settings, { marketing: body.marketing !== false })]);
+      const msg = body.newsletter ? buildMessage(cleanNews(body.newsletter), sample, settings) : buildEmail({ subject: str(body.subject, 200), body: str(body.body, 20000) }, sample, settings, { marketing: body.marketing !== false });
+      msg.subject = "[Test] " + msg.subject;
+      await sendEmails([msg]);
       return json(200, { ok: true, to: user.email });
     }
 
@@ -84,18 +107,19 @@ export const handler = async (event, context) => {
     }
 
     if (body.action === "newsletter") {
-      const subject = str(body.subject, 200).trim(), text = str(body.body, 20000).trim();
-      if (!subject || !text) return json(400, { error: "A newsletter needs a subject and a message." });
+      const nl = cleanNews(body.newsletter);
+      if (!nl.subject || !nl.blocks.length) return json(400, { error: "A newsletter needs a subject and at least one section." });
       const list = (await listClients()).filter((c) => c.newsletter !== false && canEmail(c));
       const seen = new Set();
       const to = list.filter((c) => { const e = c.email.toLowerCase(); if (seen.has(e)) return false; seen.add(e); return true; });
       if (!to.length) return json(400, { error: "Nobody on the list can receive it yet." });
       if (to.length > 500) return json(400, { error: "The list is over 500 people. Ask House Edge Marketing to raise the limit." });
-      const count = await sendEmails(to.map((c) => buildEmail({ subject, body: text }, c, settings)));
+      const count = await sendEmails(to.map((c) => buildMessage(nl, c, settings)));
       const news = (await configStore().get("newsletters", { type: "json" })) || [];
-      news.unshift({ at: new Date().toISOString(), subject, body: text, count, by: user.email || "" });
-      await configStore().setJSON("newsletters", news.slice(0, 60));
-      return json(200, { count, newsletters: news.slice(0, 60) });
+      news.unshift({ at: new Date().toISOString(), subject: nl.subject, preheader: nl.preheader, blocks: nl.blocks, count });
+      await configStore().delete("draft");
+      await configStore().setJSON("newsletters", news.slice(0, 24));
+      return json(200, { count, newsletters: news.slice(0, 24) });
     }
     return json(400, { error: "Unknown action." });
   } catch (err) {

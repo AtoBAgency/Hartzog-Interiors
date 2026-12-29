@@ -123,3 +123,11 @@ table.t th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; 
   .slot { flex-direction: column; }
   .status { display: none; }
 }
+
+/* newsletter designer */
+.content:has(.nl) { max-width: 1500px; }
+.nl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 44%); gap: 24px; align-items: start; }
+.nl-side { position: sticky; top: 76px; }
+.nl-frame { width: 100%; height: calc(100vh - 130px); border: 1px solid var(--line); background: #f6f1ee; }
+.nl-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
+@media (max-width: 1100px) { .nl { grid-template-columns: 1fr; } .nl-side { position: static; } .nl-frame { height: 640px; } }

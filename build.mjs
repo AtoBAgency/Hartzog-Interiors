@@ -13,6 +13,8 @@ const out = join(root, "dist");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(root, "public"), out, { recursive: true });
+// The editor previews emails with the same code the server sends them with.
+cpSync(join(root, "netlify/lib/email-render.mjs"), join(out, "admin/email-render.js"));
 
 const site = read("content/site.json");
 const meta = read("public/img/_meta.json");
