@@ -10,6 +10,11 @@ Static site for hartzoginteriors.com, built by House Edge Marketing.
   - `submissions` lists enquiries and stores the fit / not-a-fit mark. Signed-in editors only.
   - `analytics` reads Google Analytics for the editor. Needs `GA_PROPERTY_ID` and `GA_SERVICE_ACCOUNT_JSON` in Netlify's environment variables.
 
+  - `clients` is the editor's Clients and Emails tabs (client tracker, status emails, newsletter). Client records are kept in Netlify Blobs, never in this repository.
+  - `crm-daily` runs once a day and sends the review request and check-in emails that are due.
+  - `unsubscribe` is the unsubscribe link in emails.
+  Email needs `RESEND_API_KEY` and `EMAIL_FROM` in Netlify's environment variables; until then nothing is sent.
+
 ## Netlify setup the editor needs
 1. Project linked to this GitHub repository (so a publish triggers a build).
 2. Identity switched on, registration set to invite only.
