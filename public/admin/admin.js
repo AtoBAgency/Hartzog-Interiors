@@ -404,10 +404,12 @@
   function backBtn(label) { return h("p", { class: "back" }, h("button", { class: "btn ghost small", type: "button", text: "← " + label, onclick: function () { S.sub = null; render(); } })); }
 
   // ---------- tabs ----------
+  // Entries starting with "#" are group headings in the menu.
   var TABS = [
-    ["overview", "Overview"], ["enquiries", "Form submissions"], ["clients", "Clients"], ["newsletter", "Newsletter"], ["emails", "Emails"], ["projects", "Projects"], ["services", "Services and prices"],
-    ["location", "Location and hours"], ["blog", "Blog"], ["questions", "Questions and answers"], ["wording", "Page wording"],
-    ["photos", "Photos"], ["settings", "Site settings"], ["analytics", "Analytics"],
+    ["overview", "Overview"],
+    ["#", "Leads and clients"], ["enquiries", "Form submissions"], ["clients", "Clients"], ["emails", "Drip campaigns"], ["reviews", "Google reviews"],
+    ["#", "Marketing"], ["news", "Newsletter and blog"], ["analytics", "Analytics"],
+    ["#", "Website"], ["projects", "Projects"], ["services", "Services and prices"], ["location", "Location and hours"], ["questions", "Questions and answers"], ["wording", "Page wording"], ["photos", "Photos"], ["settings", "Site settings"],
   ];
   var V = {};
 
@@ -418,13 +420,13 @@
       h("p", { class: "lead", text: "Make your changes in any section, then press Publish changes at the top. Nothing goes live until you publish, and one publish can carry as many changes as you like." }),
       h("div", { class: "tiles" },
         h("button", { class: "tile", type: "button", onclick: go("enquiries") }, h("b", { text: String(newCount) }), h("span", { text: "New enquiries" })),
-        h("button", { class: "tile", type: "button", onclick: go("clients") }, h("b", { text: S.crm && !S.crm.missing ? String(S.crm.clients.filter(function (c) { return c.status === "progress"; }).length) : "–" }), h("span", { text: "Projects in progress" })),
+        h("button", { class: "tile", type: "button", onclick: go("clients") }, h("b", { text: S.crm && !S.crm.missing ? String(S.crm.clients.filter(function (c) { return c.projects.some(function (p) { return p.status === "progress"; }); }).length) : "–" }), h("span", { text: "Projects in progress" })),
         h("button", { class: "tile", type: "button", onclick: go("projects") }, h("b", { text: String(S.data.projects.projects.length) }), h("span", { text: "Portfolio projects" })),
-        h("button", { class: "tile", type: "button", onclick: go("blog") }, h("b", { text: String(S.data.posts.posts.length) }), h("span", { text: "Blog posts" })),
+        h("button", { class: "tile", type: "button", onclick: go("news") }, h("b", { text: String(S.data.posts.posts.length) }), h("span", { text: "Blog posts" })),
         h("button", { class: "tile", type: "button", onclick: go("questions") }, h("b", { text: String(S.data.pages.questions.faq.length) }), h("span", { text: "Questions" }))),
       h("div", { class: "card" }, h("h2", { text: "Common jobs" }),
         h("p", {}, h("button", { class: "btn ghost", type: "button", text: "Add a project", onclick: function () { S.tab = "projects"; newProject(); } }), " ",
-          h("button", { class: "btn ghost", type: "button", text: "Write a post", onclick: function () { S.tab = "blog"; newPost(); } }), " ",
+          h("button", { class: "btn ghost", type: "button", text: "Create a newsletter", onclick: function () { S.tab = "news"; S.sub = "nl"; render(); } }), " ",
           h("button", { class: "btn ghost", type: "button", text: "Change hours", onclick: go("location") }), " ",
           h("button", { class: "btn ghost", type: "button", text: "Announcement bar", onclick: go("settings") }))),
     ];
@@ -598,6 +600,7 @@
 
   // Blog
   function newPost() {
+    S.tab = "news";
     var p = { slug: "", title: "", date: new Date().toISOString().slice(0, 10), summary: "", body: [], published: true, _new: true };
     S.data.posts.posts.unshift(p); S.sub = p; render();
   }
@@ -609,7 +612,13 @@
       var body = h("textarea", { rows: 16 });
       body.value = (p.body || []).join("\n\n");
       body.addEventListener("input", function () { p.body = body.value.split(/\n\s*\n/).map(function (t) { return t.trim(); }).filter(Boolean); changed(); });
-      return [backBtn("All posts"), h("div", { class: "card" }, h("h2", { text: p._new ? "New post" : p.title }),
+      if (p.blocks) return [backBtn("Newsletter and blog"), h("div", { class: "card" }, h("h2", { text: p.title }),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "This post was created from a newsletter, so its layout matches what was sent. You can change the title, date and summary, or hide it." }),
+        field(p, "title", "Title", { long: false }),
+        h("div", { class: "row2" }, field(p, "date", "Date", { long: false, type: "date" }), h("div", { style: "padding-top:26px" }, check(p, "published", "Show this post on the website"))),
+        field(p, "summary", "Summary", { long: true, rows: 2 })),
+        h("p", {}, h("button", { class: "btn danger", type: "button", text: "Delete this post", onclick: function () { if (!window.confirm("Delete this post?")) return; list.splice(list.indexOf(p), 1); S.sub = null; render(); } }))];
+      return [backBtn("Newsletter and blog"), h("div", { class: "card" }, h("h2", { text: p._new ? "New post" : p.title }),
         field(p, "title", "Title", { long: false, after: function (v) { if (p._new) p.slug = slugify(v); } }),
         h("div", { class: "row2" }, field(p, "date", "Date", { long: false, type: "date" }), h("div", { style: "padding-top:26px" }, check(p, "published", "Show this post on the website"))),
         field(p, "summary", "Summary", { long: true, rows: 2, hint: "One or two sentences. Shown on the blog page and in Google." }),
@@ -750,24 +759,32 @@
     if (i >= 0) list[i] = saved; else list.unshift(saved);
     return saved;
   }
-  function saveClient(c, status) {
+  function saveClient(c) {
     var prev = c.id ? S.crm.clients.filter(function (x) { return x.id === c.id; })[0] : null;
-    var next = status || c.status || S.crm.settings.statuses[0].id;
-    var tpl = S.crm.settings.statusEmails[next], notify = false;
-    if ((!prev || prev.status !== next) && S.crm.emailReady && tpl && tpl.on && c.email && !c.optOut) {
-      notify = window.confirm("Also send " + (c.name || "this client") + " the \"" + tpl.subject + "\" email?\n\nOK sends it. Cancel changes the status without emailing.");
-    }
-    return crmPost({ action: "save", client: Object.assign({}, c, { status: next }), notify: notify }).then(function (j) {
+    var notify = [];
+    (c.projects || []).forEach(function (p) {
+      var was = prev && p.id ? prev.projects.filter(function (x) { return x.id === p.id; })[0] : null;
+      var tpl = S.crm.settings.statusEmails[p.status];
+      if ((!was || was.status !== p.status) && S.crm.emailReady && tpl && tpl.on && c.email && !c.optOut) {
+        if (window.confirm("Also send " + (c.name || "this client") + " the \"" + tpl.subject + "\" email" + (p.name ? " about " + p.name : "") + "?\n\nOK sends it. Cancel saves without emailing.")) notify.push(p.id || "new");
+      }
+    });
+    return crmPost({ action: "save", client: c, notify: notify }).then(function (j) {
       putClient(j.client);
       toast(j.emailed ? "Saved, and the email was sent." : j.emailError ? "Saved, but the email did not send: " + j.emailError : "Saved.", !!j.emailError);
       return j.client;
     }, function (e) { if (e.message !== "signed-out") toast(e.message, true); throw e; });
   }
   function addClientFromEnquiry(e) {
-    var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", address: e.address || "", project: e.subject || "", notes: (e.budget ? "Budget: " + e.budget + "\n" : "") + (e.message || ""), enquiryId: e.id, newsletter: true, _draft: true };
-    function open() { S.tab = "clients"; S.sub = draft; render(); window.scrollTo(0, 0); }
+var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", address: e.address || "", source: "Website form", notes: e.message || "", enquiryId: e.id, newsletter: true, _draft: true };
+    function open() { var p = blankProject(); p.name = e.subject || ""; p.budget = num(e.budget); draft.projects = [p]; S.tab = "clients"; S.sub = draft; render(); window.scrollTo(0, 0); }
     if (S.crm) open(); else crmLoad().then(open, function () { toast("Could not open clients.", true); });
   }
+
+  function usd(n) { return "$" + (Number(n) || 0).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+  function num(v) { return Number(String(v == null ? "" : v).replace(/[^0-9.]/g, "")) || 0; }
+  function blankProject() { return { name: "", status: S.crm.settings.statuses[0].id, budget: 0, billed: 0, started: "", finished: "", notes: "" }; }
+  function editCopy(c) { return JSON.parse(JSON.stringify(c)); }
 
   V.clients = function () {
     if (!S.crm) { crmLoad().then(render, function (e) { if (e.message !== "signed-out") { S.crm = { error: e.message, clients: [], settings: { statuses: [], statusEmails: {}, review: {}, checkin: {} }, newsletters: [] }; render(); } }); return h("p", { class: "lead", text: "Loading clients…" }); }
@@ -777,69 +794,138 @@
     if (S.sub) return clientForm(S.sub);
     var q = (S.crmSearch || "").toLowerCase();
     var list = S.crm.clients.filter(function (c) {
-      return (!S.crmFilter || c.status === S.crmFilter) && (!q || [c.name, c.email, c.project, c.address].join(" ").toLowerCase().indexOf(q) >= 0);
+      return (!S.crmFilter || c.status === S.crmFilter) && (!q || [c.name, c.email, c.address].concat(c.projects.map(function (p) { return p.name; })).join(" ").toLowerCase().indexOf(q) >= 0);
     });
+    var allP = [].concat.apply([], list.map(function (c) { return c.projects; }));
+    function sum(k) { return allP.reduce(function (a, p) { return a + (Number(p[k]) || 0); }, 0); }
     var search = h("input", { type: "text", placeholder: "Search by name, project or email", value: S.crmSearch || "" });
     search.addEventListener("change", function () { S.crmSearch = search.value; render(); });
     return [
-      h("p", { class: "lead", text: "Everyone you are working with, and where each project stands. Changes here save straight away; they are private and never appear on the website." }),
-      h("p", {}, h("button", { class: "btn", type: "button", text: "+ Add a client", onclick: function () { S.sub = { name: "", email: "", phone: "", address: "", project: "", notes: "", newsletter: true, _draft: true }; render(); } })),
+      h("p", { class: "lead", text: "Everyone you are working with, their projects, and where each one stands. Changes here save straight away; they are private and never appear on the website." }),
+      h("p", {}, h("button", { class: "btn", type: "button", text: "+ Add a client", onclick: function () { S.sub = { name: "", email: "", phone: "", address: "", source: "", notes: "", newsletter: true, projects: [blankProject()], _draft: true }; render(); } })),
       h("div", { class: "chips" },
         h("button", { class: "chip", type: "button", "aria-pressed": String(!S.crmFilter), text: "All (" + S.crm.clients.length + ")", onclick: function () { S.crmFilter = ""; render(); } }),
         st.map(function (s) {
           var n = S.crm.clients.filter(function (c) { return c.status === s.id; }).length;
           return h("button", { class: "chip", type: "button", "aria-pressed": String(S.crmFilter === s.id), text: s.label + " (" + n + ")", onclick: function () { S.crmFilter = s.id; render(); } });
         })),
+      h("div", { class: "tiles" },
+        h("div", { class: "tile" }, h("b", { text: String(list.length) }), h("span", { text: "Clients shown" })),
+        h("div", { class: "tile" }, h("b", { text: String(allP.length) }), h("span", { text: "Projects" })),
+        h("div", { class: "tile" }, h("b", { text: usd(sum("budget")) }), h("span", { text: "Total budgets" })),
+        h("div", { class: "tile" }, h("b", { text: usd(sum("billed")) }), h("span", { text: "Total billed" }))),
       h("div", { style: "margin-bottom:14px" }, search),
       list.length ? h("div", { class: "rowlist" }, list.map(function (c) {
         var sel = h("select", { "aria-label": "Status for " + c.name, style: "width:auto;max-width:200px" }, st.map(function (s) { return h("option", { value: s.id, text: s.label, selected: s.id === c.status }); }));
-        sel.addEventListener("change", function () { saveClient(c, sel.value).then(render, render); });
+        sel.addEventListener("change", function () { var copy = editCopy(c); copy.projects[0].status = sel.value; saveClient(copy).then(render, render); });
+        var billed = c.projects.reduce(function (a, p) { return a + (Number(p.billed) || 0); }, 0);
         return h("div", { class: "rowitem" },
-          h("div", { class: "grow" }, h("b", { text: c.name }), h("span", { text: [c.project, c.email, c.optOut ? "unsubscribed" : ""].filter(Boolean).join(" · ") })),
-          sel, h("button", { class: "btn ghost small", type: "button", text: "Open", onclick: function () { S.sub = Object.assign({}, c); render(); window.scrollTo(0, 0); } }));
+          h("div", { class: "grow" }, h("b", { text: c.name }), h("span", { text: [c.project || "No project named", c.projects.length > 1 ? c.projects.length + " projects" : "", billed ? "billed " + usd(billed) : "", c.optOut ? "unsubscribed" : ""].filter(Boolean).join(" · ") })),
+          sel, h("button", { class: "btn ghost small", type: "button", text: "Open", onclick: function () { S.sub = editCopy(c); render(); window.scrollTo(0, 0); } }));
       })) : h("p", { class: "msg", text: S.crm.clients.length ? "Nobody matches that." : "No clients yet. Add one here, or use \"Add to clients\" on a form submission." }),
     ];
   };
 
   function clientForm(c) {
-    var st = S.crm.settings.statuses, set = S.crm.settings;
-    var sel = h("select", {}, st.map(function (s) { return h("option", { value: s.id, text: s.label, selected: s.id === (c.status || st[0].id) }); }));
-    function plain(obj, key, label, o) { var f = field(obj, key, label, o); return f; }
-    function sendNow(kind, label) {
+    var st = S.crm.settings.statuses;
+    var saved = c.id ? S.crm.clients.filter(function (x) { return x.id === c.id; })[0] : null;
+    c.reviewed = c.reviewed != null ? c.reviewed : !!c.reviewedAt;
+    function sendNow(kind, label, p) {
       return h("button", { class: "btn ghost small", type: "button", text: label, onclick: function () {
         if (!window.confirm("Send this email to " + c.email + " now?")) return;
-        crmPost({ action: "sendOne", id: c.id, kind: kind }).then(function (j) { S.sub = Object.assign({}, putClient(j.client)); render(); toast("Sent."); }, function (e) { toast(e.message, true); });
+        crmPost({ action: "sendOne", id: c.id, projectId: p.id, kind: kind }).then(function (j) { S.sub = editCopy(putClient(j.client)); render(); toast("Sent."); }, function (e) { toast(e.message, true); });
       } });
     }
+    function total(k) { return c.projects.reduce(function (a, p) { return a + num(p[k]); }, 0); }
     return [
       backBtn("All clients"),
       h("div", { class: "card" }, h("h2", { text: c._draft ? "New client" : c.name }),
-        h("div", { class: "row2" }, plain(c, "name", "Name", { long: false }), h("label", { class: "f" }, h("span", { text: "Status" }), sel)),
-        h("div", { class: "row2" }, plain(c, "email", "Email", { long: false, type: "email" }), plain(c, "phone", "Phone", { long: false })),
-        plain(c, "project", "Project", { long: false, placeholder: "Kitchen and primary bath remodel" }),
-        plain(c, "address", "Address", { long: false }),
-        plain(c, "notes", "Notes", { long: true, rows: 6 }),
+        h("div", { class: "row2" }, field(c, "name", "Name", { long: false }), field(c, "source", "How they found you", { long: false, placeholder: "Referral, Google, Instagram…" })),
+        h("div", { class: "row2" }, field(c, "email", "Email", { long: false, type: "email" }), field(c, "phone", "Phone", { long: false })),
+        field(c, "address", "Address", { long: false }),
+        field(c, "notes", "Notes about this client", { long: true, rows: 4 }),
         check(c, "newsletter", "Send this person the newsletter"),
-        c.optOut ? h("p", { class: "msg", text: "This person has unsubscribed. They will not receive any emails from here." }) : null,
-        h("p", {}, h("button", { class: "btn", type: "button", text: "Save client", onclick: function () {
-          if (!c.name.trim()) { toast("A client needs a name.", true); return; }
-          var copy = Object.assign({}, c); delete copy._draft;
-          saveClient(copy, sel.value).then(function (saved) {
-            if (c.enquiryId && S.enquiries) { var e = S.enquiries.filter(function (x) { return x.id === c.enquiryId; })[0]; if (e && !e.fit) setEnquiry(e, { fit: "fit", read: true }); }
-            S.sub = null; render();
-          }, function () {});
-        } }))),
-      !c._draft ? h("div", { class: "card" }, h("h2", { text: "Emails and history" }),
-        S.crm.emailReady && c.email && !c.optOut ? h("p", {}, sendNow("review", "Send the review request now"), " ", sendNow("checkin", "Send the check-in now")) : null,
-        !S.crm.emailReady ? h("p", { class: "hint", style: "margin-bottom:10px", text: "Email is not connected yet, so nothing can be sent from here." }) : null,
-        (c.log || []).length ? table(["Email sent", "When"], c.log.map(function (l) { return [l.subject, fmtDate(l.at)]; })) : h("p", { class: "hint", text: "No emails sent yet." }),
-        (c.history || []).length ? h("div", { style: "margin-top:16px" }, table(["Status", "Since"], c.history.map(function (x) { return [statusLabel(x.status), fmtDate(x.at)]; }))) : null) : null,
+        check(c, "reviewed", "Has left a Google review"),
+        c.optOut ? h("p", { class: "msg", text: "This person has unsubscribed. They will not receive any emails from here." }) : null),
+      h("div", { class: "card" }, h("h2", { text: "Projects" }),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "Newest first. The top project is the current one and sets the status shown in the client list. Budget: " + usd(total("budget")) + " · Billed: " + usd(total("billed")) }),
+        h("p", {}, h("button", { class: "btn ghost small", type: "button", text: "+ Add a project", onclick: function () { c.projects.unshift(blankProject()); render(); } })),
+        c.projects.map(function (p, i) {
+          var sel = h("select", {}, st.map(function (s) { return h("option", { value: s.id, text: s.label, selected: s.id === p.status }); }));
+          sel.addEventListener("change", function () { p.status = sel.value; });
+          var was = saved && p.id ? saved.projects.filter(function (x) { return x.id === p.id; })[0] : null;
+          return h("div", { class: "item" },
+            h("div", { class: "item-tools" }, h("b", { style: "margin-right:auto;font-size:13px", text: i === 0 ? "Current project" : "Earlier project" }), c.projects.length > 1 ? tools(c.projects, i) : null),
+            h("div", { class: "row2" }, field(p, "name", "Project", { long: false, placeholder: "Kitchen and primary bath remodel" }), h("label", { class: "f" }, h("span", { text: "Status" }), sel)),
+            h("div", { class: "row2" }, field(p, "budget", "Budget ($)", { long: false, after: function (v) { p.budget = v; } }), field(p, "billed", "Billed so far ($)", { long: false })),
+            h("div", { class: "row2" }, field(p, "started", "Started", { long: false, type: "date" }), field(p, "finished", "Finished", { long: false, type: "date" })),
+            field(p, "notes", "Project notes", { long: true, rows: 2 }),
+            was && was.status === "complete" && S.crm.emailReady && c.email && !c.optOut ? h("p", { style: "margin:0 0 12px" }, sendNow("review", (was.sent && was.sent.review ? "Resend" : "Send") + " the review request", was), " ", sendNow("checkin", (was.sent && was.sent.checkin ? "Resend" : "Send") + " the check-in", was)) : null);
+        })),
+      h("p", {}, h("button", { class: "btn", type: "button", text: "Save client", onclick: function () {
+        if (!c.name.trim()) { toast("A client needs a name.", true); return; }
+        var copy = editCopy(c); delete copy._draft;
+        saveClient(copy).then(function () {
+          if (c.enquiryId && S.enquiries) { var e = S.enquiries.filter(function (x) { return x.id === c.enquiryId; })[0]; if (e && !e.fit) setEnquiry(e, { fit: "fit", read: true }); }
+          S.sub = null; render();
+        }, function () {});
+      } })),
+      !c._draft && (c.log || []).length ? h("div", { class: "card" }, h("h2", { text: "Emails sent" }), table(["Email", "Project", "When"], c.log.map(function (l) { return [l.subject, l.project || "", fmtDate(l.at)]; }))) : null,
       !c._draft ? h("p", {}, h("button", { class: "btn danger", type: "button", text: "Delete this client", onclick: function () {
         if (!window.confirm("Delete " + c.name + " and their history for good?")) return;
         crmPost({ action: "remove", id: c.id }).then(function () { S.crm.clients = S.crm.clients.filter(function (x) { return x.id !== c.id; }); S.sub = null; render(); }, function (e) { toast(e.message, true); });
       } })) : null,
     ];
   }
+
+  // Google reviews
+  function starRow(n) { return h("span", { style: "color:#e0a526;letter-spacing:2px", "aria-label": n + " out of 5 stars", text: "★★★★★".slice(0, Math.round(n)) + "☆☆☆☆☆".slice(0, 5 - Math.round(n)) }); }
+  V.reviews = function () {
+    if (!S.crm) { crmLoad().then(render, function () {}); return h("p", { class: "lead", text: "Loading…" }); }
+    if (S.crm.missing) return h("p", { class: "msg", text: "Reviews will be available after the next website update finishes." });
+    if (!S.rev) { S.rev = { loading: true }; crmPost({ action: "reviews" }).then(function (j) { S.rev = j; render(); }, function (e) { S.rev = { error: e.message }; render(); }); }
+    var r = S.rev, set = S.crm.settings;
+    var done = [], rows = [];
+    S.crm.clients.forEach(function (c) { c.projects.forEach(function (p) { if (p.status === "complete") rows.push({ c: c, p: p }); }); });
+    var toAsk = rows.filter(function (x) { return !x.c.reviewedAt; });
+    var asked = rows.filter(function (x) { return x.p.sent && x.p.sent.review; }).length;
+    var reviewed = S.crm.clients.filter(function (c) { return c.reviewedAt; }).length;
+    var items = r.items ? Object.keys(r.items).map(function (k) { return r.items[k]; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }) : [];
+    function mark(c, yes) { var copy = editCopy(c); copy.reviewed = yes; saveClient(copy).then(render, render); }
+    return [
+      h("p", { class: "lead", text: "Your Google reviews, and who you have asked. Replies are written on Google itself; the button below takes you there." }),
+      h("div", { class: "tiles" },
+        h("div", { class: "tile" }, h("b", { text: r.rating ? r.rating.toFixed(1) : "–" }), h("span", { text: "Google rating" })),
+        h("div", { class: "tile" }, h("b", { text: r.count != null ? String(r.count) : "–" }), h("span", { text: "Google reviews" })),
+        h("div", { class: "tile" }, h("b", { text: String(asked) }), h("span", { text: "Requests sent" })),
+        h("div", { class: "tile" }, h("b", { text: String(reviewed) }), h("span", { text: "Clients who reviewed" }))),
+      r.loading ? h("p", { class: "lead", text: "Checking Google…" }) : null,
+      r.error ? h("p", { class: "msg err", text: r.error }) : null,
+      r.connected === false ? h("p", { class: "msg", text: "Google is not connected yet, so reviews cannot be shown here. House Edge Marketing will connect it; the list of who to ask below works already." }) : null,
+      h("p", { class: "nl-add" },
+        r.mapsUrl ? h("a", { class: "btn ghost", href: r.mapsUrl, target: "_blank", rel: "noopener", text: "Read and reply on Google ↗" }) : null,
+        set.reviewUrl ? h("button", { class: "btn ghost", type: "button", text: "Copy my review link", onclick: function () { navigator.clipboard.writeText(set.reviewUrl).then(function () { toast("Review link copied."); }, function () { toast(set.reviewUrl); }); } }) : null,
+        r.connected ? h("button", { class: "btn ghost", type: "button", text: "Check for new reviews", onclick: function () { S.rev = { loading: true }; render(); crmPost({ action: "reviews", refresh: true }).then(function (j) { S.rev = j; render(); }, function (e) { S.rev = { error: e.message }; render(); }); } }) : null),
+      items.length ? h("div", { class: "card" }, h("h2", { text: "Reviews" }),
+        h("p", { class: "hint", style: "margin-bottom:10px", text: "Google shares a few reviews at a time, so this list fills in as new ones arrive. Last checked " + fmtDate(r.fetchedAt) + "." }),
+        items.map(function (x) {
+          var fresh = (Date.now() - new Date(x.seen).getTime()) < 14 * 864e5;
+          return h("div", { class: "enq" + (fresh ? " new" : "") }, h("header", {}, h("b", {}, x.author, " ", starRow(x.rating)), h("span", { class: "status", text: fmtDate(x.at) + (fresh ? " · new" : "") })),
+            h("p", { class: "m", style: "margin-top:8px", text: x.text || "(no written review)" }),
+            x.url ? h("a", { class: "btn ghost small", href: x.url, target: "_blank", rel: "noopener", text: "Open on Google ↗" }) : null);
+        })) : null,
+      h("div", { class: "card" }, h("h2", { text: "Finished projects to ask" }),
+        toAsk.length ? h("div", { class: "rowlist" }, toAsk.map(function (x) {
+          var when = x.p.sent && x.p.sent.review;
+          return h("div", { class: "rowitem" }, h("div", { class: "grow" }, h("b", { text: x.c.name }), h("span", { text: (x.p.name || "Project") + (when ? " · asked " + fmtDate(when) : " · not asked yet") + (x.c.optOut ? " · unsubscribed" : "") })),
+            S.crm.emailReady && x.c.email && !x.c.optOut ? h("button", { class: "btn ghost small", type: "button", text: when ? "Ask again" : "Send request", onclick: function () {
+              if (!window.confirm("Send the review request to " + x.c.email + " now?")) return;
+              crmPost({ action: "sendOne", id: x.c.id, projectId: x.p.id, kind: "review" }).then(function (j) { putClient(j.client); render(); toast("Sent."); }, function (e) { toast(e.message, true); });
+            } }) : null,
+            h("button", { class: "btn ghost small", type: "button", text: "They reviewed", onclick: function () { mark(x.c, true); } }));
+        })) : h("p", { class: "hint", text: "Nobody waiting. Clients appear here when one of their projects is marked complete." })),
+    ];
+  };
 
   V.emails = function () {
     if (!S.crm) { crmLoad().then(render, function (e) { if (e.message !== "signed-out") { toast(e.message, true); } }); return h("p", { class: "lead", text: "Loading…" }); }
@@ -861,7 +947,7 @@
         test(tpl, o.marketing !== false));
     }
     return [
-      h("p", { class: "lead", text: "The emails that go out as a project moves along. The monthly newsletter has its own section in the menu. Automatic emails only go out when they are switched on here, and never to anyone who has unsubscribed." }),
+      h("p", { class: "lead", text: "The follow-up emails that go out as a project moves along: one for each status, a review request, and a check-in a few months later. Automatic emails only go out when they are switched on here, and never to anyone who has unsubscribed." }),
       ready ? null : h("div", { class: "msg", text: "Email is not connected yet. You can write and save everything now; nothing will send until House Edge Marketing finishes connecting your email." }),
       h("div", { class: "card" }, h("h2", { text: "Look and feel" }),
         h("p", { class: "hint", style: "margin-bottom:12px", text: "Used by the newsletter and every automatic email. Your logo is added at the top. Note: Gmail and Outlook show their own standard fonts; Apple Mail shows these exactly." }),
@@ -874,7 +960,7 @@
           return h("div", { class: "row2" }, h("label", { class: "f" }, h("span", { text: "Font style" }), sel), h("label", { class: "f" }, h("span", { text: "Button colour" }), col));
         })()),
       h("div", { class: "card" }, h("h2", { text: "Automatic emails" }),
-        h("p", { class: "hint", style: "margin-bottom:14px", text: "You can use {first_name}, {project} and {review_link} in any message. Press Save email settings at the bottom after making changes." }),
+        h("p", { class: "hint", style: "margin-bottom:14px", text: "You can use {first_name}, {project} and {review_link} in any message. Press Save drip campaign settings at the bottom after making changes." }),
         set.statuses.map(function (s) {
           var tpl = set.statusEmails[s.id];
           if (!tpl) return h("p", { style: "margin:0 0 10px" }, h("button", { class: "btn ghost small", type: "button", text: "+ Add an email for \"" + s.label + "\"", onclick: function () { set.statusEmails[s.id] = { on: false, subject: "An update on your project", body: "Hi {first_name},\n\n" }; render(); } }));
@@ -898,8 +984,8 @@
             } }));
         }),
         h("button", { class: "btn ghost small", type: "button", text: "+ Add a status", onclick: function () { set.statuses.push({ id: "s" + Date.now().toString(36), label: "New status" }); render(); } })),
-      h("p", {}, h("button", { class: "btn", type: "button", text: "Save email settings", onclick: function () {
-        crmPost({ action: "settings", settings: set }).then(function (j) { S.crm.settings = j.settings; render(); toast("Email settings saved."); }, function (e) { toast(e.message, true); });
+      h("p", {}, h("button", { class: "btn", type: "button", text: "Save drip campaign settings", onclick: function () {
+        crmPost({ action: "settings", settings: set }).then(function (j) { S.crm.settings = j.settings; render(); toast("Settings saved."); }, function (e) { toast(e.message, true); });
       } })),
     ];
   };
@@ -907,9 +993,12 @@
   // ---------- Newsletter designer ----------
   function nlSite() { var s = S.data.site, set = S.crm.settings; return { url: location.origin, name: s.name, address: set.address, instagram: s.social.instagram, facebook: s.social.facebook }; }
   function nlStarter() {
-    return { subject: "", preheader: "", blocks: [
-      { type: "heading", text: "News from Hartzog Interiors" },
+    var month = new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    return { subject: "", preheader: "", toBlog: true, masthead: { on: true, title: "Newsletter", kicker: "Hartzog Interiors", date: month }, blocks: [
+      { type: "callouts", heading: "A new project to share", text: "One or two lines about it.", heading2: "Coming up this season", text2: "One or two lines about what is next." },
+      { type: "heading", text: "Hello from the studio" },
       { type: "text", text: "Hi {first_name},\n\nWrite a short hello here: what the studio has been working on and what is coming up." },
+      { type: "split", heading: "Project spotlight", text: "Add a photo and a few sentences about a recent project.", side: "left" },
     ] };
   }
   // Photos for emails are saved as JPEG (every mail app can show it) at a size that loads quickly.
@@ -932,7 +1021,7 @@
     input.click();
   }
   function nlBlock(b, i, blocks) {
-    var names = { heading: "Heading", text: "Text", image: "Photo", button: "Button", project: "Featured project", divider: "Divider line", review: "Google review stars" };
+    var names = { heading: "Heading", text: "Text", image: "Photo", button: "Button", project: "Featured project", divider: "Divider line", review: "Google review stars", callout: "Highlight box", callouts: "Two highlight boxes", split: "Photo beside text" };
     var body = [];
     function align() {
       var sel = h("select", { style: "width:auto" }, h("option", { value: "left", text: "Left", selected: b.align !== "center" }), h("option", { value: "center", text: "Centered", selected: b.align === "center" }));
@@ -946,6 +1035,16 @@
         h("div", { class: "grow" }, h("p", { style: "margin:0 0 10px" }, h("button", { class: "btn ghost small", type: "button", text: b.src ? "Replace photo" : "Choose a photo", onclick: function () { nlPick(function (url) { b.src = url; }); } })),
           field(b, "alt", "Describe the photo", { long: false }))),
       field(b, "caption", "Caption (optional)", { long: false }), field(b, "url", "Link when tapped (optional)", { long: false, placeholder: "https://" })];
+    else if (b.type === "callout") body = [field(b, "heading", "Heading", { long: false }), field(b, "text", "Text", { long: true, rows: 3 })];
+    else if (b.type === "callouts") body = [h("div", { class: "row2" }, h("div", {}, field(b, "heading", "Left heading", { long: false }), field(b, "text", "Left text", { long: true, rows: 3 })), h("div", {}, field(b, "heading2", "Right heading", { long: false }), field(b, "text2", "Right text", { long: true, rows: 3 })))];
+    else if (b.type === "split") {
+      var side = h("select", { style: "width:auto" }, h("option", { value: "left", text: "Photo on the left", selected: b.side !== "right" }), h("option", { value: "right", text: "Photo on the right", selected: b.side === "right" }));
+      side.addEventListener("change", function () { b.side = side.value; changed(); });
+      body = [h("div", { class: "slot" }, b.src ? h("img", { src: b.src, alt: "" }) : h("div", { class: "thumb", style: "width:150px;height:104px" }),
+        h("div", { class: "grow" }, h("p", { style: "margin:0 0 10px" }, h("button", { class: "btn ghost small", type: "button", text: b.src ? "Replace photo" : "Choose a photo", onclick: function () { nlPick(function (url) { b.src = url; }); } }), " ", side), field(b, "alt", "Describe the photo", { long: false }))),
+        field(b, "heading", "Heading", { long: false }), field(b, "text", "Text", { long: true, rows: 4 }),
+        h("div", { class: "row2" }, field(b, "label", "Link words (optional)", { long: false, placeholder: "See the project" }), field(b, "url", "Link (optional)", { long: false, placeholder: "https://" }))];
+    }
     else if (b.type === "button") body = [h("div", { class: "row2" }, field(b, "label", "Button words", { long: false }), field(b, "url", "Link", { long: false, placeholder: "https://" }))];
     else if (b.type === "project") {
       var sel = h("select", {}, h("option", { value: "", text: "Choose a project…" }), S.data.projects.projects.map(function (p) { return h("option", { value: p.slug, text: p.title }); }));
@@ -960,13 +1059,49 @@
       body = [h("label", { class: "f" }, h("span", { text: "Pull details from your portfolio" }), sel),
         b.src ? h("div", { class: "slot" }, h("img", { src: b.src, alt: "" }), h("div", { class: "grow" }, h("button", { class: "btn ghost small", type: "button", text: "Replace photo", onclick: function () { nlPick(function (url) { b.src = url; }); } }))) : null,
         field(b, "label", "Small label", { long: false }), field(b, "title", "Project name", { long: false }), field(b, "text", "Description", { long: true, rows: 3 }), field(b, "url", "Link", { long: false })];
-    } else if (b.type === "review") body = [S.crm.settings.reviewUrl ? h("p", { class: "hint", text: "Shows five gold stars and a button. Both open your Google review page, where the rating is chosen." }) : h("p", { class: "msg err", text: "Add your Google review link under Emails > Basics first, or this section will not appear." })];
+    } else if (b.type === "review") body = [S.crm.settings.reviewUrl ? h("p", { class: "hint", text: "Shows five gold stars and a button. Both open your Google review page, where the rating is chosen." }) : h("p", { class: "msg err", text: "Add your Google review link under Drip campaigns > Basics first, or this section will not appear." })];
     return h("div", { class: "item" }, h("div", { class: "item-tools" }, h("b", { style: "margin-right:auto;font-size:13px", text: names[b.type] }), tools(blocks, i)), body);
   }
+  // Turns a newsletter into a blog post. It goes live with the next publish.
+  function nlToBlog(nl) {
+    var blocks = JSON.parse(JSON.stringify(nl.blocks)).filter(function (b) { return b.type !== "review"; });
+    blocks.forEach(function (b) { ["text", "text2", "heading", "heading2", "caption"].forEach(function (k) { if (b[k]) b[k] = b[k].replace(/^Hi \{first_name\},?\s*/i, "").replace(/\{first_name\}/g, "there").replace(/\{(name|project)\}/g, ""); }); });
+    var pic = blocks.filter(function (b) { return b.src; })[0];
+    var slug = slugify(nl.subject), taken = S.data.posts.posts.map(function (p) { return p.slug; }), n = 2, base = slug;
+    while (taken.indexOf(slug) >= 0) slug = base + "-" + n++;
+    S.data.posts.posts.unshift({ slug: slug, title: nl.subject.trim(), date: new Date().toISOString().slice(0, 10), summary: (nl.preheader || "").trim(), imgUrl: pic ? pic.src : "", published: true, blocks: blocks });
+  }
+  V.news = function () {
+    var posts = S.data.posts.posts;
+    if (S.sub === "nl") return [backBtn("Newsletter and blog")].concat(V.newsletter());
+    if (S.sub && posts.indexOf(S.sub) >= 0) return V.blog();
+    S.sub = null;
+    if (!S.crm) crmLoad().then(render, function () {});
+    var sent = (S.crm && S.crm.newsletters) || [];
+    return [
+      h("p", { class: "lead", text: "Design a newsletter, email it to your clients, and post it on your website's blog in one go. You can also write a blog post without emailing it." }),
+      h("p", { class: "nl-add" },
+        h("button", { class: "btn", type: "button", text: S.crm && S.crm.draft ? "Continue your newsletter draft" : "+ Create a newsletter", onclick: function () { S.sub = "nl"; render(); window.scrollTo(0, 0); } }),
+        h("button", { class: "btn ghost", type: "button", text: "+ Write a blog post only", onclick: newPost })),
+      h("div", { class: "card" }, h("h2", { text: "Sent newsletters" }),
+        sent.length ? h("div", { class: "rowlist" }, sent.slice(0, 12).map(function (n) {
+          return h("div", { class: "rowitem" }, h("div", { class: "grow" }, h("b", { text: n.subject }), h("span", { text: fmtDate(n.at) + " · sent to " + n.count })),
+            n.blocks ? h("button", { class: "btn ghost small", type: "button", text: "Use as a starting point", onclick: function () { S.nl = { subject: n.subject, preheader: n.preheader || "", toBlog: true, masthead: n.masthead ? JSON.parse(JSON.stringify(n.masthead)) : null, blocks: JSON.parse(JSON.stringify(n.blocks)) }; S.sub = "nl"; render(); window.scrollTo(0, 0); } }) : null);
+        })) : h("p", { class: "hint", text: "None sent yet." })),
+      h("div", { class: "card" }, h("h2", { text: "Blog posts on the website" }),
+        posts.length ? h("div", { class: "rowlist" }, posts.map(function (p) {
+          var src = p.imgUrl || thumb(p.img);
+          return h("div", { class: "rowitem" }, src ? h("img", { src: src, alt: "" }) : h("div", { class: "thumb" }),
+            h("div", { class: "grow" }, h("b", { text: p.title || "(untitled)" }), h("span", { text: p.date + (p.blocks ? " · from a newsletter" : "") + (p.published === false ? " · hidden" : "") })),
+            h("button", { class: "btn ghost small", type: "button", text: "Edit", onclick: function () { S.sub = p; render(); } }));
+        })) : h("p", { class: "hint", text: "No posts yet. A Blog link appears at the bottom of the website once there is one." })),
+    ];
+  };
   V.newsletter = function () {
     if (!S.crm) { crmLoad().then(render, function (e) { if (e.message !== "signed-out") toast(e.message, true); }); return h("p", { class: "lead", text: "Loading…" }); }
     if (S.crm.missing) return h("p", { class: "msg", text: "The newsletter will be available after the next website update finishes." });
-    if (!S.nl) S.nl = S.crm.draft && S.crm.draft.blocks ? S.crm.draft : nlStarter();
+    if (!S.nl) S.nl = S.crm.draft && S.crm.draft.blocks ? Object.assign({ toBlog: true }, S.crm.draft) : nlStarter();
+    if (!S.nl.masthead) S.nl.masthead = { on: false, title: "Newsletter", kicker: "Hartzog Interiors", date: "" };
     var nl = S.nl, set = S.crm.settings, ready = S.crm.emailReady;
     var recipients = S.crm.clients.filter(function (c) { return c.newsletter !== false && c.email && !c.optOut; }).length;
     var frame = h("iframe", { class: "nl-frame", title: "Newsletter preview", sandbox: "" });
@@ -984,21 +1119,32 @@
       h("div", { class: "nl" },
         h("div", {},
           h("div", { class: "card" }, field(nl, "subject", "Subject line", { long: false }), field(nl, "preheader", "Preview line (the grey text after the subject in the inbox)", { long: false })),
+          h("div", { class: "card" }, h("h2", { text: "Front-page title" }),
+            check(nl.masthead, "on", "Start with a large title, like a printed newsletter"),
+            nl.masthead.on ? [field(nl.masthead, "title", "Large title", { long: false }), h("div", { class: "row2" }, field(nl.masthead, "kicker", "Small line, left", { long: false }), field(nl.masthead, "date", "Small line, right", { long: false, placeholder: "January 2027" }))] : h("p", { class: "hint", text: "Off: the newsletter starts with your logo." })),
           h("div", { class: "card" }, h("h2", { text: "Sections" }),
             nl.blocks.map(function (b, i) { return nlBlock(b, i, nl.blocks); }),
-            h("p", { class: "nl-add" }, addBtn("heading", "Heading", { text: "" }), addBtn("text", "Text", { text: "" }), addBtn("image", "Photo"), addBtn("project", "Featured project"), addBtn("button", "Button", { label: "Schedule a consultation", url: S.data.site.url + "/contact" }), addBtn("divider", "Divider"), addBtn("review", "Review stars"))),
+            h("p", { class: "nl-add" }, addBtn("heading", "Heading", { text: "" }), addBtn("text", "Text", { text: "" }), addBtn("callout", "Highlight box", { heading: "", text: "" }), addBtn("callouts", "Two highlight boxes", { heading: "", text: "", heading2: "", text2: "" }), addBtn("split", "Photo beside text", { heading: "", text: "", side: "left" }), addBtn("image", "Photo"), addBtn("project", "Featured project"), addBtn("button", "Button", { label: "Schedule a consultation", url: S.data.site.url + "/contact" }), addBtn("divider", "Divider"), addBtn("review", "Review stars"))),
+          h("div", { class: "card" }, check(nl, "toBlog", "Also post this newsletter on the website's blog when it is sent"),
+            h("p", { class: "hint", text: "The blog post uses the subject line as its title and the preview line as its summary. Review stars are left out of the blog version." }),
+            h("button", { class: "btn ghost small", type: "button", style: "margin-top:10px", text: "Post to the blog only (do not email)", onclick: function () {
+              if (!nl.subject.trim()) { toast("Add a subject line first; it becomes the post title.", true); return; }
+              if (!window.confirm("Post \"" + nl.subject + "\" on the blog without emailing anyone?")) return;
+              nlToBlog(nl); S.sub = null; render(); publish();
+            } })),
           h("p", { class: "nl-add" },
             h("button", { class: "btn ghost", type: "button", text: "Save draft", onclick: function () { crmPost({ action: "draft", newsletter: nl }).then(function () { S.crm.draft = nl; toast("Draft saved."); }, function (e) { toast(e.message, true); }); } }),
             h("button", { class: "btn ghost", type: "button", disabled: !ready, text: "Send me a test", onclick: function () { crmPost({ action: "test", newsletter: nl }).then(function (j) { toast("Test sent to " + j.to + "."); }, function (e) { toast(e.message, true); }); } }),
             h("button", { class: "btn", type: "button", disabled: !ready || !recipients, text: "Send to " + recipients + (recipients === 1 ? " person" : " people"), onclick: function () {
               if (!nl.subject.trim()) { toast("Add a subject line first.", true); return; }
               if (!window.confirm("Send \"" + nl.subject + "\" to " + recipients + " people now? This cannot be undone.")) return;
-              crmPost({ action: "newsletter", newsletter: nl }).then(function (j) { S.crm.newsletters = j.newsletters; S.crm.draft = null; S.nl = null; render(); toast("Sent to " + j.count + "."); }, function (e) { toast(e.message, true); });
-            } })),
-          (S.crm.newsletters || []).length ? h("div", { class: "card" }, h("h2", { text: "Sent newsletters" }), h("div", { class: "rowlist" }, S.crm.newsletters.slice(0, 12).map(function (n) {
-            return h("div", { class: "rowitem" }, h("div", { class: "grow" }, h("b", { text: n.subject }), h("span", { text: fmtDate(n.at) + " · sent to " + n.count })),
-              n.blocks ? h("button", { class: "btn ghost small", type: "button", text: "Use as a starting point", onclick: function () { S.nl = { subject: n.subject, preheader: n.preheader || "", blocks: JSON.parse(JSON.stringify(n.blocks)) }; render(); window.scrollTo(0, 0); } }) : null);
-          }))) : null),
+              crmPost({ action: "newsletter", newsletter: nl }).then(function (j) {
+                S.crm.newsletters = j.newsletters; S.crm.draft = null;
+                var post = nl.toBlog; if (post) nlToBlog(nl);
+                S.nl = null; S.sub = null; render(); toast("Sent to " + j.count + "." + (post ? " Posting it to the blog now…" : ""));
+                if (post) setTimeout(publish, 600);
+              }, function (e) { toast(e.message, true); });
+            } }))),
         h("div", { class: "nl-side" }, h("p", { class: "hint", style: "margin-bottom:6px", text: "Preview" }), frame)),
     ];
   };
@@ -1020,6 +1166,7 @@
     var side = h("nav", { class: "side", "aria-label": "Editor sections" },
       h("div", { class: "brand" }, "Hartzog", h("small", { text: "Website editor" })),
       TABS.map(function (t) {
+        if (t[0] === "#") return h("div", { class: "group", text: t[1] });
         return h("button", { type: "button", "aria-current": S.tab === t[0] ? "page" : null, onclick: function () { S.tab = t[0]; S.sub = null; side.classList.remove("open"); render(); window.scrollTo(0, 0); } },
           t[1], t[0] === "enquiries" && newCount ? h("span", { class: "count", text: String(newCount) }) : null);
       }),

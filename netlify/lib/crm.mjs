@@ -47,13 +47,56 @@ export async function loadSettings() {
   s.checkin = { ...DEFAULTS.checkin, ...(saved.checkin || {}) };
   s.design = { ...DEFAULTS.design, ...(saved.design || {}) };
   if (!Array.isArray(s.statuses) || !s.statuses.some((x) => x.id === "complete")) s.statuses = DEFAULTS.statuses;
+  if (!s.reviewUrl) s.reviewUrl = writeReviewUrl();
   return s;
 }
 
+// Every client has a list of projects (newest first). The first one is the "current"
+// project and sets the status shown in the client list.
+export function normalize(c) {
+  if (!c) return c;
+  if (!Array.isArray(c.projects)) {
+    c.projects = [{ id: newId(), name: c.project || "", status: c.status || "lead", completedAt: c.completedAt || "", sent: c.sent || {}, history: c.history || [], budget: 0, billed: 0, notes: "" }];
+  }
+  const cur = c.projects[0];
+  c.status = cur ? cur.status : c.status || "lead";
+  c.project = cur ? cur.name : "";
+  return c;
+}
+export async function getClient(id) { return normalize(await clientsStore().get(String(id), { type: "json" })); }
 export async function listClients() {
   const store = clientsStore();
   const { blobs } = await store.list();
-  return (await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })))).filter(Boolean);
+  return (await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })))).filter(Boolean).map(normalize);
+}
+
+// ---------- Google reviews (Places API). Needs GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID in Netlify. ----------
+export const reviewsReady = () => !!(process.env.GOOGLE_PLACES_API_KEY && process.env.GOOGLE_PLACE_ID);
+export const writeReviewUrl = () => (process.env.GOOGLE_PLACE_ID ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(process.env.GOOGLE_PLACE_ID)}` : "");
+// Google only hands out a handful of reviews per request, so each one seen is kept;
+// over time this builds the full list and shows when each new review arrived.
+export async function refreshReviews(force = false) {
+  const store = configStore();
+  const cache = (await store.get("reviews", { type: "json" })) || { items: {} };
+  if (!reviewsReady()) return { connected: false };
+  if (!force && cache.fetchedAt && daysSince(cache.fetchedAt) < 0.25) return { connected: true, ...cache };
+  const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(process.env.GOOGLE_PLACE_ID)}`, {
+    headers: { "X-Goog-Api-Key": process.env.GOOGLE_PLACES_API_KEY, "X-Goog-FieldMask": "rating,userRatingCount,googleMapsUri,reviews" },
+  });
+  if (!res.ok) { console.error("Places error", res.status, await res.text()); return { connected: true, ...cache, error: `Google did not answer (${res.status}).` }; }
+  const d = await res.json();
+  const first = !cache.fetchedAt, now = new Date().toISOString();
+  for (const r of d.reviews || []) {
+    const id = r.name || `${r.authorAttribution?.displayName}|${r.publishTime}`;
+    cache.items[id] = {
+      id, rating: r.rating || 0, text: (r.originalText?.text || r.text?.text || "").slice(0, 4000),
+      author: r.authorAttribution?.displayName || "A Google user", at: r.publishTime || now, url: r.googleMapsUri || "",
+      seen: (cache.items[id] && cache.items[id].seen) || (first ? r.publishTime || now : now),
+    };
+  }
+  Object.assign(cache, { fetchedAt: now, rating: d.rating || 0, count: d.userRatingCount || 0, mapsUrl: d.googleMapsUri || "" });
+  await store.setJSON("reviews", cache);
+  return { connected: true, ...cache };
 }
 
 const SITE = { name: "Hartzog Interiors", instagram: "https://www.instagram.com/hartzoginteriors/", facebook: "https://www.facebook.com/hartzoginteriors/" };
@@ -97,7 +140,10 @@ export async function sendEmails(messages) {
 }
 
 export const canEmail = (c) => !!c.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email) && !c.optOut;
-export function logSend(client, kind, subject) {
-  client.sent = { ...(client.sent || {}), [kind]: new Date().toISOString() };
-  client.log = [{ at: new Date().toISOString(), kind, subject }, ...(client.log || [])].slice(0, 40);
+export function logSend(client, project, kind, subject) {
+  const at = new Date().toISOString();
+  if (project) project.sent = { ...(project.sent || {}), [kind]: at };
+  client.log = [{ at, kind, subject, project: project ? project.name : "" }, ...(client.log || [])].slice(0, 60);
 }
+// A client record seen "through" one project, for filling {project} in an email.
+export const forProject = (c, p) => ({ ...c, project: (p && p.name) || "your project" });

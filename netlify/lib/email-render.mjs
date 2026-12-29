@@ -21,6 +21,11 @@ function rich(text, vars) {
     .replace(/\n/g, "<br>");
 }
 
+// A solid box in the accent colour with light text, like a magazine pull-out.
+function box(heading, text, o) {
+  return `<td style="background:${o.color};padding:20px 22px"><div style="font-family:${o.f.head};font-weight:700;font-size:18px;line-height:1.3;color:#ffffff">${rich(heading, o.vars)}</div>${text ? `<div style="font-family:${o.f.body};font-size:14px;line-height:1.6;color:#ffffff;opacity:.92;padding-top:8px">${rich(text, o.vars)}</div>` : ""}</td>`;
+}
+
 function blockHtml(b, o) {
   const { f, color, vars, reviewUrl } = o;
   const pad = "padding:0 36px";
@@ -48,6 +53,19 @@ function blockHtml(b, o) {
 ${b.text ? `<tr><td style="${pad};padding-top:8px;font-family:${f.body};font-size:16px;line-height:1.65;color:#303030">${rich(b.text, vars)}</td></tr>` : ""}
 ${url ? `<tr><td style="${pad};padding-top:14px;padding-bottom:14px"><a href="${esc(url)}" style="font-family:${f.body};font-size:14px;font-weight:700;letter-spacing:.04em;color:#1f1f1f;text-decoration:underline">See the project</a></td></tr>` : ""}`;
     }
+    case "callout":
+      return `<tr><td style="padding:14px 36px" class="pad"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box(b.heading, b.text, o)}</tr></table></td></tr>`;
+    case "callouts":
+      return `<tr><td style="padding:14px 28px" class="pad"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td class="col" width="50%" valign="top" style="padding:0 8px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box(b.heading, b.text, o)}</tr></table></td>
+<td class="col" width="50%" valign="top" style="padding:0 8px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box(b.heading2, b.text2, o)}</tr></table></td>
+</tr></table></td></tr>`;
+    case "split": {
+      const src = safeUrl(b.src), url = safeUrl(b.url);
+      const pic = `<td class="col" width="50%" valign="top" style="padding:0 8px 12px">${src ? `<img src="${esc(src)}" alt="${esc(b.alt || "")}" width="272" style="display:block;width:100%;height:auto;border:0">` : ""}</td>`;
+      const txt = `<td class="col" width="50%" valign="top" style="padding:0 8px 12px"><div style="font-family:${f.head};font-weight:700;font-size:20px;line-height:1.25;color:#1f1f1f;text-transform:uppercase;letter-spacing:.02em">${rich(b.heading, vars)}</div><div style="font-family:${f.body};font-size:15px;line-height:1.6;color:#303030;padding-top:8px">${rich(b.text, vars)}</div>${url && b.label ? `<div style="padding-top:10px"><a href="${esc(url)}" style="font-family:${f.body};font-size:14px;font-weight:700;color:#1f1f1f;text-decoration:underline">${esc(b.label)}</a></div>` : ""}</td>`;
+      return `<tr><td style="padding:14px 28px" class="pad"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${b.side === "right" ? txt + pic : pic + txt}</tr></table></td></tr>`;
+    }
     case "divider":
       return `<tr><td style="${pad};padding-top:22px;padding-bottom:10px"><div style="border-top:1px solid #dcd5cc;font-size:0;line-height:0">&nbsp;</div></td></tr>`;
     case "review": {
@@ -71,18 +89,25 @@ export function renderEmail(email, design, site, opts = {}) {
   const base = String(site.url || "").replace(/\/$/, "");
   const faces = f.faces.map(([fam, w, file]) => `@font-face{font-family:'${fam}';font-style:normal;font-weight:${w};src:url('${base}/fonts/${file}.woff2') format('woff2')}`).join("");
   const rows = (email.blocks || []).map((b) => blockHtml(b, { f, color, vars: opts.vars, reviewUrl: opts.reviewUrl })).join("\n");
+  const logo = (w) => `<a href="${esc(base)}"><img src="${esc(base)}/img/logo-stacked.png" alt="${esc(site.name || "")}" width="${w}" style="display:inline-block;width:${w}px;height:auto;border:0"></a>`;
+  const m = email.masthead;
+  // Masthead: a thin line with the name and date, then a large title, like the front page of a printed newsletter.
+  const head = m && m.on
+    ? `<tr><td class="pad" style="padding:26px 36px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:${f.body};font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1f1f1f;border-bottom:2px solid #1f1f1f;padding-bottom:8px">${esc(m.kicker || site.name || "")}</td><td align="right" style="font-family:${f.body};font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1f1f1f;border-bottom:2px solid #1f1f1f;padding-bottom:8px">${esc(m.date || "")}</td></tr></table></td></tr>
+<tr><td class="pad mast" style="padding:14px 36px 8px;font-family:${f.head};font-weight:700;font-size:54px;line-height:1.05;letter-spacing:.06em;text-transform:uppercase;color:#1f1f1f">${esc(m.title || "Newsletter")}</td></tr>`
+    : `<tr><td align="center" style="padding:30px 36px 14px">${logo(150)}</td></tr>`;
   const social = [["Website", base], ["Instagram", site.instagram], ["Facebook", site.facebook]].filter((x) => safeUrl(x[1])).map((x) => `<a href="${esc(x[1])}" style="color:#8a8a8a;text-decoration:underline">${x[0]}</a>`).join(" &nbsp;·&nbsp; ");
   const unsub = opts.marketing !== false && opts.unsubUrl ? `<br><a href="${esc(opts.unsubUrl)}" style="color:#8a8a8a;text-decoration:underline">Unsubscribe</a>` : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(email.subject || "")}</title><style>${faces}body{margin:0}img{max-width:100%}@media (max-width:620px){.pad{padding-left:20px!important;padding-right:20px!important}}</style></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(email.subject || "")}</title><style>${faces}body{margin:0}img{max-width:100%}@media (max-width:620px){.pad{padding-left:16px!important;padding-right:16px!important}.col{display:block!important;width:100%!important;box-sizing:border-box}.mast{font-size:38px!important}}</style></head>
 <body style="margin:0;padding:0;background:#f6f1ee">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(email.preheader || "")}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f1ee"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff">
-<tr><td align="center" style="padding:30px 36px 14px"><a href="${esc(base)}"><img src="${esc(base)}/img/logo-stacked.png" alt="${esc(site.name || "")}" width="150" style="display:inline-block;width:150px;height:auto;border:0"></a></td></tr>
+${head}
 ${rows}
 <tr><td style="padding:22px 0 0;font-size:0;line-height:0">&nbsp;</td></tr>
 </table>
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px"><tr><td align="center" style="padding:18px 20px 0;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:#8a8a8a">${social}<br>${esc(site.address || "")}${unsub}</td></tr></table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">${m && m.on ? `<tr><td align="center" style="padding:20px 20px 0">${logo(90)}</td></tr>` : ""}<tr><td align="center" style="padding:18px 20px 0;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:#8a8a8a">${social}<br>${esc(site.address || "")}${unsub}</td></tr></table>
 </td></tr></table>
 </body></html>`;
 }
@@ -97,6 +122,9 @@ export function renderText(email, site, opts = {}) {
     if (b.type === "button") return `${b.label}: ${b.url}`;
     if (b.type === "project") return `${b.title}\n${fill(b.text)}\n${b.url || ""}`;
     if (b.type === "review" && opts.reviewUrl) return `Leave a Google review: ${opts.reviewUrl}`;
+    if (b.type === "callout") return `${fill(b.heading)}\n${fill(b.text)}`;
+    if (b.type === "callouts") return `${fill(b.heading)}\n${fill(b.text)}\n\n${fill(b.heading2)}\n${fill(b.text2)}`;
+    if (b.type === "split") return `${fill(b.heading).toUpperCase()}\n${fill(b.text)}${b.url ? "\n" + b.url : ""}`;
     if (b.type === "divider") return "----------";
     return "";
   }).filter(Boolean);

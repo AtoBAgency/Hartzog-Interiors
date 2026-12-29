@@ -520,3 +520,20 @@ body.inner { background: #fff; }
 .intro-links { margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
 .intro-links a { font-family: var(--display); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #575757; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
 .intro-links a:hover { color: var(--rule); }
+
+/* blog posts made from newsletter sections */
+.post-body figure { margin: 30px 0; }
+.post-body figure img, .post-split img { width: 100%; height: auto; }
+.post-body figcaption { font-family: var(--display); font-size: 13px; color: #969696; text-align: center; margin-top: 8px; }
+.post-body h3 { font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 28px; color: #1f1f1f; }
+.post-body hr { border: 0; border-top: 1px solid #cfc9bf; margin: 40px 0; }
+.post-link { font-family: var(--display); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--rule); }
+.callouts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 30px 0; }
+.callout { background: #1f1f1f; padding: 24px 26px; margin: 30px 0; }
+.callouts .callout { margin: 0; }
+.post-body .callout h3, .post-body .callout p { color: #fff; }
+.post-body .callout p { font-size: 15px; line-height: 26px; margin-top: 8px; }
+.post-split { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; margin: 34px 0; }
+.post-split.flip > div:first-child { order: 2; }
+.post-split p { margin-top: 10px; }
+@media (max-width: 809px) { .callouts, .post-split { grid-template-columns: 1fr; } .post-split.flip > div:first-child { order: 0; } }

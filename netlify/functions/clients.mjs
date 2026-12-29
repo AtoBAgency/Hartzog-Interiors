@@ -1,19 +1,21 @@
 // The editor's Clients and Emails tabs. Signed-in editors only.
 import { connectLambda } from "@netlify/blobs";
 import { json, signedIn } from "./_auth.mjs";
-import { buildEmail, buildMessage, canEmail, clientsStore, configStore, emailReady, imageStore, listClients, loadSettings, logSend, newId, newToken, sendEmails, siteUrl } from "../lib/crm.mjs";
+import { buildEmail, buildMessage, canEmail, clientsStore, configStore, emailReady, forProject, getClient, imageStore, listClients, loadSettings, logSend, newId, newToken, normalize, refreshReviews, reviewsReady, sendEmails, siteUrl } from "../lib/crm.mjs";
 
 // Keeps only what a newsletter block is allowed to contain.
-const TYPES = ["heading", "text", "image", "button", "project", "divider", "review"];
+const TYPES = ["heading", "text", "image", "button", "project", "divider", "review", "callout", "callouts", "split"];
 const cleanBlocks = (list) => (Array.isArray(list) ? list : []).filter((b) => b && TYPES.includes(b.type)).slice(0, 60).map((b) => {
   const o = { type: b.type };
-  for (const k of ["text", "src", "alt", "url", "caption", "label", "title", "note", "align", "size"]) if (typeof b[k] === "string") o[k] = b[k].slice(0, k === "text" ? 8000 : 600);
+  for (const k of ["text", "text2", "heading", "heading2", "src", "alt", "url", "caption", "label", "title", "note", "align", "size", "side"]) if (typeof b[k] === "string") o[k] = b[k].slice(0, k === "text" || k === "text2" ? 8000 : 600);
   return o;
 });
-const cleanNews = (n) => ({ subject: str(n && n.subject, 200).trim(), preheader: str(n && n.preheader, 200).trim(), blocks: cleanBlocks(n && n.blocks) });
+const cleanNews = (n) => ({ subject: str(n && n.subject, 200).trim(), preheader: str(n && n.preheader, 200).trim(), masthead: { on: !!(n && n.masthead && n.masthead.on), title: str(n && n.masthead && n.masthead.title, 40), kicker: str(n && n.masthead && n.masthead.kicker, 80), date: str(n && n.masthead && n.masthead.date, 40) }, blocks: cleanBlocks(n && n.blocks) });
 
 const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
-const FIELDS = { name: 200, email: 200, phone: 60, address: 300, project: 200, notes: 8000, started: 10, completedAt: 30, enquiryId: 80 };
+const FIELDS = { name: 200, email: 200, phone: 60, address: 300, source: 200, notes: 8000, enquiryId: 80 };
+const P_FIELDS = { name: 200, notes: 4000, started: 10, finished: 10 };
+const money = (v) => Math.min(1e9, Math.max(0, Math.round((Number(String(v == null ? "" : v).replace(/[^0-9.]/g, "")) || 0) * 100) / 100));
 
 export const handler = async (event, context) => {
   const user = signedIn(context);
@@ -24,7 +26,7 @@ export const handler = async (event, context) => {
     if (event.httpMethod === "GET") {
       const [clients, settings, news, draft] = await Promise.all([listClients(), loadSettings(), configStore().get("newsletters", { type: "json" }), configStore().get("draft", { type: "json" })]);
       clients.sort((a, b) => (a.updated < b.updated ? 1 : -1));
-      return json(200, { clients, settings, newsletters: news || [], draft: draft || null, emailReady: emailReady(), me: user.email || "", siteUrl: siteUrl() });
+      return json(200, { clients, settings, newsletters: news || [], draft: draft || null, emailReady: emailReady(), reviewsReady: reviewsReady(), me: user.email || "", siteUrl: siteUrl() });
     }
     if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed." });
     const body = JSON.parse(event.body || "{}");
@@ -32,24 +34,40 @@ export const handler = async (event, context) => {
 
     if (body.action === "save") {
       const inp = body.client || {};
-      const prev = inp.id ? await store.get(String(inp.id), { type: "json" }) : null;
+      const prev = inp.id ? await getClient(inp.id) : null;
       const now = new Date().toISOString();
-      const c = prev || { id: newId(), token: newToken(), created: now, status: "", history: [], sent: {}, log: [], newsletter: true, optOut: false };
+      const c = prev || { id: newId(), token: newToken(), created: now, projects: [], log: [], newsletter: true, optOut: false };
       for (const k of Object.keys(FIELDS)) if (k in inp) c[k] = str(inp[k], FIELDS[k]).trim();
       if (typeof inp.newsletter === "boolean") c.newsletter = inp.newsletter;
+      if (typeof inp.reviewed === "boolean") c.reviewedAt = inp.reviewed ? c.reviewedAt || now : "";
       if (!c.name) return json(400, { error: "A client needs a name." });
-      const status = settings.statuses.some((s) => s.id === inp.status) ? inp.status : c.status || settings.statuses[0].id;
-      const changed = status !== c.status;
-      if (changed) {
-        c.status = status;
-        c.history = [{ status, at: now }, ...(c.history || [])].slice(0, 30);
-        if (status === "complete" && !c.completedAt) c.completedAt = now;
-      }
+      const valid = (id) => settings.statuses.some((s) => s.id === id);
+      const old = new Map((c.projects || []).map((p) => [p.id, p]));
+      const changedProjects = [];
+      const list = Array.isArray(inp.projects) && inp.projects.length ? inp.projects : (c.projects.length ? c.projects : [{ name: "", status: inp.status }]);
+      c.projects = list.slice(0, 40).map((x) => {
+        const p = old.has(String(x.id || "")) ? { ...old.get(String(x.id)) } : { id: newId(), status: "", sent: {}, history: [] };
+        for (const k of Object.keys(P_FIELDS)) if (k in x) p[k] = str(x[k], P_FIELDS[k]).trim();
+        if ("budget" in x) p.budget = money(x.budget);
+        if ("billed" in x) p.billed = money(x.billed);
+        const status = valid(x.status) ? x.status : p.status || settings.statuses[0].id;
+        if (status !== p.status) {
+          p.status = status;
+          p.history = [{ status, at: now }, ...(p.history || [])].slice(0, 20);
+          if (status === "complete") p.completedAt = p.completedAt || now; else p.completedAt = "";
+          changedProjects.push(p);
+        }
+        return p;
+      });
+      normalize(c);
       c.updated = now;
-      let emailed = false, emailError = "";
-      const tpl = settings.statusEmails[status];
-      if (changed && body.notify === true && tpl && tpl.on && canEmail(c)) {
-        try { await sendEmails([buildEmail(tpl, c, settings, { marketing: false })]); logSend(c, "status:" + status, tpl.subject); emailed = true; }
+      let emailed = 0, emailError = "";
+      const notify = Array.isArray(body.notify) ? body.notify.map(String) : [];
+      for (const p of changedProjects) {
+        const tpl = settings.statusEmails[p.status];
+        if (!notify.includes(p.id) && !(notify.includes("new") && !old.has(p.id))) continue;
+        if (!tpl || !tpl.on || !canEmail(c)) continue;
+        try { await sendEmails([buildEmail(tpl, forProject(c, p), settings, { marketing: false })]); logSend(c, p, "status:" + p.status, tpl.subject); emailed++; }
         catch (err) { emailError = err.message; }
       }
       await store.setJSON(c.id, c);
@@ -70,6 +88,8 @@ export const handler = async (event, context) => {
       await configStore().setJSON("settings", next);
       return json(200, { settings: await loadSettings() });
     }
+
+    if (body.action === "reviews") return json(200, await refreshReviews(body.refresh === true));
 
     if (body.action === "draft") { const d = cleanNews(body.newsletter); await configStore().setJSON("draft", d); return json(200, { draft: d }); }
 
@@ -95,13 +115,14 @@ export const handler = async (event, context) => {
     }
 
     if (body.action === "sendOne") {
-      const c = await store.get(String(body.id), { type: "json" });
+      const c = await getClient(body.id);
       const tpl = body.kind === "review" ? settings.review : body.kind === "checkin" ? settings.checkin : null;
-      if (!c || !tpl) return json(400, { error: "Nothing to send." });
+      const p = c && (c.projects.find((x) => x.id === body.projectId) || c.projects[0]);
+      if (!c || !tpl || !p) return json(400, { error: "Nothing to send." });
       if (!canEmail(c)) return json(400, { error: c.optOut ? "This client has unsubscribed." : "This client has no email address." });
       if (body.kind === "review" && !settings.reviewUrl) return json(400, { error: "Add your Google review link first (Emails tab)." });
-      await sendEmails([buildEmail(tpl, c, settings)]);
-      logSend(c, body.kind, tpl.subject);
+      await sendEmails([buildEmail(tpl, forProject(c, p), settings)]);
+      logSend(c, p, body.kind, tpl.subject);
       await store.setJSON(c.id, c);
       return json(200, { client: c });
     }
@@ -116,7 +137,7 @@ export const handler = async (event, context) => {
       if (to.length > 500) return json(400, { error: "The list is over 500 people. Ask House Edge Marketing to raise the limit." });
       const count = await sendEmails(to.map((c) => buildMessage(nl, c, settings)));
       const news = (await configStore().get("newsletters", { type: "json" })) || [];
-      news.unshift({ at: new Date().toISOString(), subject: nl.subject, preheader: nl.preheader, blocks: nl.blocks, count });
+      news.unshift({ at: new Date().toISOString(), subject: nl.subject, preheader: nl.preheader, masthead: nl.masthead, blocks: nl.blocks, count });
       await configStore().delete("draft");
       await configStore().setJSON("newsletters", news.slice(0, 24));
       return json(200, { count, newsletters: news.slice(0, 24) });

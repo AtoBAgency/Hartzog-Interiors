@@ -302,7 +302,7 @@ export function blogIndex({ content: c, meta, posts }) {
     ? `<div class="post-list">${posts
         .map(
           (p) => `<a class="post-card" href="/blog/${p.slug}">
-      ${p.img && meta[p.img] ? img(meta, p.img, p.alt || p.title, { sizes: "(max-width: 809px) 100vw, 33vw" }) : ""}
+      ${p.img && meta[p.img] ? img(meta, p.img, p.alt || p.title, { sizes: "(max-width: 809px) 100vw, 33vw" }) : pic(p.imgUrl, p.title)}
       <span class="post-date">${fmtDate(p.date)}</span>
       <h2>${esc(p.title)}</h2>
       <p>${esc(p.summary || "")}</p>
@@ -314,15 +314,35 @@ export function blogIndex({ content: c, meta, posts }) {
 <section class="art blog">${list}</section>`;
 }
 
+// Blog posts that started life as a newsletter are stored as the same sections.
+const okUrl = (u) => (/^(https?:\/\/|mailto:|tel:|\/)/i.test(String(u || "").trim()) ? String(u).trim() : "");
+const rich = (t) => esc(t || "").replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>").replace(/(https?:\/\/[^\s<]+[^\s<.,)])/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>");
+const paras = (t) => String(t || "").split(/\n\s*\n/).filter((x) => x.trim()).map((x) => `<p>${rich(x.trim())}</p>`).join("");
+const pic = (src, alt) => (okUrl(src) ? `<img src="${esc(okUrl(src))}" alt="${esc(alt || "")}" loading="lazy" decoding="async">` : "");
+function webBlock(b) {
+  switch (b.type) {
+    case "heading": return `<h2>${rich(b.text)}</h2>`;
+    case "text": return paras(b.text);
+    case "image": return `<figure>${okUrl(b.url) ? `<a href="${esc(okUrl(b.url))}">${pic(b.src, b.alt)}</a>` : pic(b.src, b.alt)}${b.caption ? `<figcaption>${rich(b.caption)}</figcaption>` : ""}</figure>`;
+    case "button": return okUrl(b.url) && b.label ? `<p class="cta-row"><a class="btn" href="${esc(okUrl(b.url))}">${esc(b.label)}</a></p>` : "";
+    case "project": return `<figure>${pic(b.src, b.title)}</figure><p class="post-date">${esc(b.label || "Featured project")}</p><h2>${esc(b.title || "")}</h2>${paras(b.text)}${okUrl(b.url) ? `<p><a class="post-link" href="${esc(okUrl(b.url))}">See the project</a></p>` : ""}`;
+    case "callout": return `<div class="callout"><h3>${rich(b.heading)}</h3>${paras(b.text)}</div>`;
+    case "callouts": return `<div class="callouts"><div class="callout"><h3>${rich(b.heading)}</h3>${paras(b.text)}</div><div class="callout"><h3>${rich(b.heading2)}</h3>${paras(b.text2)}</div></div>`;
+    case "split": return `<div class="post-split${b.side === "right" ? " flip" : ""}"><div>${pic(b.src, b.alt)}</div><div><h3>${rich(b.heading)}</h3>${paras(b.text)}${okUrl(b.url) && b.label ? `<p><a class="post-link" href="${esc(okUrl(b.url))}">${esc(b.label)}</a></p>` : ""}</div></div>`;
+    case "divider": return "<hr>";
+    default: return "";
+  }
+}
+
 export function blogPost({ content: p, meta }) {
-  const body = (p.body || [])
-    .map((t) => (t.startsWith("## ") ? `<h2>${esc(t.slice(3))}</h2>` : `<p>${esc(t)}</p>`))
-    .join("\n    ");
+  const body = p.blocks
+    ? p.blocks.map(webBlock).join("\n    ")
+    : (p.body || []).map((t) => (t.startsWith("## ") ? `<h2>${esc(t.slice(3))}</h2>` : `<p>${esc(t)}</p>`)).join("\n    ");
   return `
 <article class="post">
   <p class="post-date">${fmtDate(p.date)}</p>
   <h1>${esc(p.pageTitle)}</h1>
-  ${p.img && meta[p.img] ? `<div class="post-hero">${img(meta, p.img, p.alt || p.pageTitle, { sizes: "(max-width: 900px) 100vw, 900px", eager: true })}</div>` : ""}
+  ${p.img && meta[p.img] && !p.blocks ? `<div class="post-hero">${img(meta, p.img, p.alt || p.pageTitle, { sizes: "(max-width: 900px) 100vw, 900px", eager: true })}</div>` : ""}
   <div class="post-body">
     ${body}
   </div>
