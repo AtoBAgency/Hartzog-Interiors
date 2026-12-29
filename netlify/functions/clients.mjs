@@ -74,6 +74,31 @@ export const handler = async (event, context) => {
       return json(200, { client: c, emailed, emailError });
     }
 
+    // Bulk import from a spreadsheet. Never sends email; rows whose email already exists are skipped.
+    if (body.action === "import") {
+      const rows = Array.isArray(body.clients) ? body.clients.slice(0, 1000) : [];
+      const existing = await listClients();
+      const have = new Set(existing.map((c) => (c.email || "").toLowerCase()).filter(Boolean));
+      const valid = (id) => settings.statuses.some((s) => s.id === id);
+      const now = new Date().toISOString(), fresh = [];
+      for (const r of rows) {
+        const name = str(r && r.name, 200).trim(), email = str(r && r.email, 200).trim().toLowerCase();
+        if (!name || (email && have.has(email))) continue;
+        if (email) have.add(email);
+        const x = (Array.isArray(r.projects) && r.projects[0]) || {};
+        const status = valid(x.status) ? x.status : settings.statuses[0].id;
+        fresh.push(normalize({
+          id: newId(), token: newToken(), created: now, updated: now, name, email, phone: str(r.phone, 60).trim(), address: str(r.address, 300).trim(),
+          source: str(r.source, 200).trim(), notes: str(r.notes, 8000).trim(), newsletter: r.newsletter !== false, optOut: false, log: [], imported: true,
+          // Imported finished projects are marked as already asked, so a bulk import can never set off a wave of automatic emails.
+          projects: [{ id: newId(), name: str(x.name, 200).trim(), status, budget: money(x.budget), billed: money(x.billed), notes: "", history: [{ status, at: now }], completedAt: status === "complete" ? now : "", sent: status === "complete" ? { review: "imported", checkin: "imported" } : {} }],
+        }));
+      }
+      for (let i = 0; i < fresh.length; i += 25) await Promise.all(fresh.slice(i, i + 25).map((c) => store.setJSON(c.id, c)));
+      const clients = existing.concat(fresh).sort((a, b) => (a.updated < b.updated ? 1 : -1));
+      return json(200, { added: fresh.length, clients });
+    }
+
     if (body.action === "remove") { await store.delete(String(body.id)); return json(200, { ok: true }); }
 
     if (body.action === "settings") {

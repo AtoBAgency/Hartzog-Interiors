@@ -791,6 +791,7 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
     if (S.crm.missing) return h("p", { class: "msg", text: "Clients will be available after the next website update finishes. Try again in a few minutes." });
     if (S.crm.error) return h("p", { class: "msg err", text: S.crm.error });
     var st = S.crm.settings.statuses;
+    if (S.sub && S.sub._import) return importView(S.sub);
     if (S.sub) return clientForm(S.sub);
     var q = (S.crmSearch || "").toLowerCase();
     var list = S.crm.clients.filter(function (c) {
@@ -802,7 +803,8 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
     search.addEventListener("change", function () { S.crmSearch = search.value; render(); });
     return [
       h("p", { class: "lead", text: "Everyone you are working with, their projects, and where each one stands. Changes here save straight away; they are private and never appear on the website." }),
-      h("p", {}, h("button", { class: "btn", type: "button", text: "+ Add a client", onclick: function () { S.sub = { name: "", email: "", phone: "", address: "", source: "", notes: "", newsletter: true, projects: [blankProject()], _draft: true }; render(); } })),
+      h("p", {}, h("button", { class: "btn", type: "button", text: "+ Add a client", onclick: function () { S.sub = { name: "", email: "", phone: "", address: "", source: "", notes: "", newsletter: true, projects: [blankProject()], _draft: true }; render(); } }), " ",
+        h("button", { class: "btn ghost", type: "button", text: "Import from a spreadsheet", onclick: function () { S.sub = { _import: true, status: "complete", newsletter: true }; render(); } })),
       h("div", { class: "chips" },
         h("button", { class: "chip", type: "button", "aria-pressed": String(!S.crmFilter), text: "All (" + S.crm.clients.length + ")", onclick: function () { S.crmFilter = ""; render(); } }),
         st.map(function (s) {
@@ -860,7 +862,7 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
             h("div", { class: "row2" }, field(p, "budget", "Budget ($)", { long: false, after: function (v) { p.budget = v; } }), field(p, "billed", "Billed so far ($)", { long: false })),
             h("div", { class: "row2" }, field(p, "started", "Started", { long: false, type: "date" }), field(p, "finished", "Finished", { long: false, type: "date" })),
             field(p, "notes", "Project notes", { long: true, rows: 2 }),
-            was && was.status === "complete" && S.crm.emailReady && c.email && !c.optOut ? h("p", { style: "margin:0 0 12px" }, sendNow("review", (was.sent && was.sent.review ? "Resend" : "Send") + " the review request", was), " ", sendNow("checkin", (was.sent && was.sent.checkin ? "Resend" : "Send") + " the check-in", was)) : null);
+            was && was.status === "complete" && S.crm.emailReady && c.email && !c.optOut ? h("p", { style: "margin:0 0 12px" }, sendNow("review", (was.sent && was.sent.review && was.sent.review !== "imported" ? "Resend" : "Send") + " the review request", was), " ", sendNow("checkin", (was.sent && was.sent.checkin && was.sent.checkin !== "imported" ? "Resend" : "Send") + " the check-in", was)) : null);
         })),
       h("p", {}, h("button", { class: "btn", type: "button", text: "Save client", onclick: function () {
         if (!c.name.trim()) { toast("A client needs a name.", true); return; }
@@ -878,6 +880,96 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
     ];
   }
 
+  // ---------- Bulk import of clients from a spreadsheet saved as CSV ----------
+  function parseCsv(text) {
+    text = text.replace(/^\uFEFF/, "");
+    var first = text.split(/\r?\n/)[0] || "";
+    var d = [",", ";", "\t"].sort(function (a, b) { return first.split(b).length - first.split(a).length; })[0];
+    var rows = [], row = [], cell = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === d) { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); cell = ""; if (row.some(function (c) { return c.trim(); })) rows.push(row); row = []; }
+      else cell += ch;
+    }
+    row.push(cell); if (row.some(function (c) { return c.trim(); })) rows.push(row);
+    return rows;
+  }
+  var IMPORT_FIELDS = [
+    ["name", "Name", /^(full ?name|name|client|client ?name|customer)$/i], ["first", "First name", /^first/i], ["last", "Last name", /^(last|surname)/i],
+    ["email", "Email", /e-?mail/i], ["phone", "Phone", /phone|mobile|cell/i], ["address", "Address", /address|street/i],
+    ["project", "Project", /project|job/i], ["status", "Status", /status|stage/i], ["budget", "Budget", /budget|estimate/i], ["billed", "Billed", /billed|invoiced|paid|revenue/i],
+    ["source", "How they found you", /source|referr|found/i], ["notes", "Notes", /note|comment/i],
+  ];
+  function importView(im) {
+    var st = S.crm.settings.statuses;
+    function pickFile() {
+      var input = h("input", { type: "file", accept: ".csv,text/csv,text/plain" });
+      input.addEventListener("change", function () {
+        var f = input.files[0]; if (!f) return;
+        if (!/\.(csv|txt)$/i.test(f.name)) { toast("Please choose a .csv file. In Excel or Google Sheets, use File > Download / Save as > CSV.", true); return; }
+        f.text().then(function (t) {
+          var rows = parseCsv(t);
+          if (rows.length < 2) { toast("That file has no rows under the heading row.", true); return; }
+          im.head = rows[0].map(function (x) { return x.trim(); }); im.rows = rows.slice(1); im.map = {};
+          IMPORT_FIELDS.forEach(function (fd) { var i = im.head.findIndex(function (hd) { return fd[2].test(hd); }); im.map[fd[0]] = i; });
+          if (im.map.name >= 0) { im.map.first = -1; im.map.last = -1; }
+          render();
+        });
+      });
+      input.click();
+    }
+    function build() {
+      var get = function (r, k) { var i = im.map[k]; return i >= 0 && r[i] != null ? String(r[i]).trim() : ""; };
+      var have = {}; S.crm.clients.forEach(function (c) { if (c.email) have[c.email.toLowerCase()] = 1; });
+      var out = [], skipped = 0, seen = {};
+      im.rows.forEach(function (r) {
+        var name = get(r, "name") || [get(r, "first"), get(r, "last")].filter(Boolean).join(" ");
+        var email = get(r, "email").toLowerCase();
+        if (!name || (email && (have[email] || seen[email]))) { skipped++; return; }
+        if (email) seen[email] = 1;
+        var sv = get(r, "status").toLowerCase(), match = st.filter(function (s) { return s.id === sv || s.label.toLowerCase() === sv || (sv && s.label.toLowerCase().indexOf(sv) >= 0); })[0];
+        out.push({ name: name, email: email, phone: get(r, "phone"), address: get(r, "address"), source: get(r, "source"), notes: get(r, "notes"), newsletter: im.newsletter,
+          projects: [{ name: get(r, "project"), status: match ? match.id : im.status, budget: num(get(r, "budget")), billed: num(get(r, "billed")) }] });
+      });
+      return { list: out, skipped: skipped };
+    }
+    var template = "data:text/csv;charset=utf-8," + encodeURIComponent("Name,Email,Phone,Address,Project,Status,Budget,Billed,How they found you,Notes\nJordan Sample,jordan@example.com,(260) 555-0100,\"12 Lake Rd, Syracuse, IN\",Kitchen remodel,Project complete,85000,82400,Referral,Loves bold colour\n");
+    if (!im.rows) return [backBtn("All clients"),
+      h("div", { class: "card" }, h("h2", { text: "Import clients from a spreadsheet" }),
+        h("p", { text: "Save your list as a CSV file (in Excel or Google Sheets: File > Download or Save as > CSV), with one client per row and a heading row at the top. The columns can be in any order." }),
+        h("p", { class: "hint", style: "margin:10px 0 16px", text: "Recognised headings: Name (or First name and Last name), Email, Phone, Address, Project, Status, Budget, Billed, How they found you, Notes. Only a name is required." }),
+        h("p", { class: "nl-add" }, h("button", { class: "btn", type: "button", text: "Choose a CSV file", onclick: pickFile }), h("a", { class: "btn ghost", href: template, download: "client-list-template.csv", text: "Download a template" })))];
+    var res = build();
+    var sel = h("select", { style: "width:auto" }, st.map(function (s) { return h("option", { value: s.id, text: s.label, selected: s.id === im.status }); }));
+    sel.addEventListener("change", function () { im.status = sel.value; render(); });
+    return [backBtn("All clients"),
+      h("div", { class: "card" }, h("h2", { text: "Match your columns" }),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "Found " + im.rows.length + " rows. Check that each detail is reading from the right column." }),
+        h("div", { class: "row2" }, IMPORT_FIELDS.map(function (fd) {
+          var s2 = h("select", {}, h("option", { value: "-1", text: "(not in my file)" }), im.head.map(function (hd, i) { return h("option", { value: String(i), text: hd || "Column " + (i + 1), selected: im.map[fd[0]] === i }); }));
+          s2.addEventListener("change", function () { im.map[fd[0]] = Number(s2.value); render(); });
+          return h("label", { class: "f" }, h("span", { text: fd[1] }), s2);
+        })),
+        h("label", { class: "f" }, h("span", { text: "Status for rows without one" }), sel),
+        check(im, "newsletter", "Add these people to the newsletter list"),
+        h("p", { class: "hint", text: "Importing never sends an email. Only add people to the newsletter list if they would expect to hear from you." })),
+      h("div", { class: "card" }, h("h2", { text: "Preview" }),
+        h("p", { class: "hint", style: "margin-bottom:10px", text: res.list.length + " will be added." + (res.skipped ? " " + res.skipped + " skipped (no name, or the email is already a client or repeated in the file)." : "") }),
+        res.list.length ? h("div", { style: "overflow:auto" }, table(["Name", "Email", "Project", "Status", "Budget", "Billed"], res.list.slice(0, 8).map(function (c) { var p = c.projects[0]; return [c.name, c.email, p.name, statusLabel(p.status), p.budget ? usd(p.budget) : "", p.billed ? usd(p.billed) : ""]; }))) : null,
+        res.list.length > 8 ? h("p", { class: "hint", style: "margin-top:8px", text: "…and " + (res.list.length - 8) + " more." }) : null),
+      h("p", { class: "nl-add" },
+        h("button", { class: "btn", type: "button", disabled: !res.list.length, text: "Import " + res.list.length + (res.list.length === 1 ? " client" : " clients"), onclick: function () {
+          if (res.list.length > 1000) { toast("That is over 1,000 rows. Please split the file in two.", true); return; }
+          toast("Importing…");
+          crmPost({ action: "import", clients: res.list }).then(function (j) { S.crm.clients = j.clients; S.sub = null; render(); toast("Imported " + j.added + (j.added === 1 ? " client." : " clients.")); }, function (e) { toast(e.message, true); });
+        } }),
+        h("button", { class: "btn ghost", type: "button", text: "Choose a different file", onclick: function () { im.rows = null; render(); } })),
+    ];
+  }
+
   // Google reviews
   function starRow(n) { return h("span", { style: "color:#e0a526;letter-spacing:2px", "aria-label": n + " out of 5 stars", text: "★★★★★".slice(0, Math.round(n)) + "☆☆☆☆☆".slice(0, 5 - Math.round(n)) }); }
   V.reviews = function () {
@@ -888,7 +980,7 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
     var done = [], rows = [];
     S.crm.clients.forEach(function (c) { c.projects.forEach(function (p) { if (p.status === "complete") rows.push({ c: c, p: p }); }); });
     var toAsk = rows.filter(function (x) { return !x.c.reviewedAt; });
-    var asked = rows.filter(function (x) { return x.p.sent && x.p.sent.review; }).length;
+    var asked = rows.filter(function (x) { return x.p.sent && x.p.sent.review && x.p.sent.review !== "imported"; }).length;
     var reviewed = S.crm.clients.filter(function (c) { return c.reviewedAt; }).length;
     var items = r.items ? Object.keys(r.items).map(function (k) { return r.items[k]; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }) : [];
     function mark(c, yes) { var copy = editCopy(c); copy.reviewed = yes; saveClient(copy).then(render, render); }
@@ -916,7 +1008,7 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
         })) : null,
       h("div", { class: "card" }, h("h2", { text: "Finished projects to ask" }),
         toAsk.length ? h("div", { class: "rowlist" }, toAsk.map(function (x) {
-          var when = x.p.sent && x.p.sent.review;
+          var when = x.p.sent && x.p.sent.review !== "imported" && x.p.sent.review;
           return h("div", { class: "rowitem" }, h("div", { class: "grow" }, h("b", { text: x.c.name }), h("span", { text: (x.p.name || "Project") + (when ? " · asked " + fmtDate(when) : " · not asked yet") + (x.c.optOut ? " · unsubscribed" : "") })),
             S.crm.emailReady && x.c.email && !x.c.optOut ? h("button", { class: "btn ghost small", type: "button", text: when ? "Ask again" : "Send request", onclick: function () {
               if (!window.confirm("Send the review request to " + x.c.email + " now?")) return;
