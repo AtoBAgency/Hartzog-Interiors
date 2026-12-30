@@ -366,15 +366,55 @@
       h("button", { class: "btn ghost small", type: "button", text: "+ Add " + (noun || "another"), onclick: function () { arr.push(typeof blank === "function" ? blank() : blank); render(); } })
     );
   }
+  // Lets the editor slide a photo inside its frame: drag the preview, or use the sliders.
+  // The position belongs to the photo, so it applies wherever that photo is cropped on the website.
+  function posOf(name) { var m = S.data.meta[name]; return m && Array.isArray(m.pos) ? m.pos : [50, 50]; }
+  function posStyle(name) { var p = posOf(name); return "object-position:" + p[0] + "% " + p[1] + "%"; }
+  function adjuster(name, shape) {
+    var m = S.data.meta[name]; if (!m) return null;
+    var pos = posOf(name).slice();
+    var big = S.previews[name] || ("/img/" + name + "-" + m.widths[Math.min(1, m.widths.length - 1)] + "." + (m.ext || "webp"));
+    var pic = h("img", { src: big, alt: "", draggable: "false" });
+    var frame = h("div", { class: "adj-frame", style: "aspect-ratio:" + (shape || "3 / 2") }, pic);
+    var sx = h("input", { type: "range", min: "0", max: "100", value: String(pos[0]), "aria-label": "Left to right" });
+    var sy = h("input", { type: "range", min: "0", max: "100", value: String(pos[1]), "aria-label": "Up and down" });
+    function apply(save) {
+      pos[0] = Math.round(Math.min(100, Math.max(0, pos[0]))); pos[1] = Math.round(Math.min(100, Math.max(0, pos[1])));
+      pic.style.objectPosition = pos[0] + "% " + pos[1] + "%"; sx.value = pos[0]; sy.value = pos[1];
+      if (save) { if (pos[0] === 50 && pos[1] === 50) delete m.pos; else m.pos = pos.slice(); changed(); }
+    }
+    sx.addEventListener("input", function () { pos[0] = Number(sx.value); apply(true); });
+    sy.addEventListener("input", function () { pos[1] = Number(sy.value); apply(true); });
+    var drag = null;
+    frame.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY, p: pos.slice() }; frame.setPointerCapture(e.pointerId); e.preventDefault(); });
+    frame.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var r = frame.getBoundingClientRect();
+      // Dragging the photo right shows more of its left side, so the position moves the opposite way.
+      pos[0] = drag.p[0] - (e.clientX - drag.x) / r.width * 100; pos[1] = drag.p[1] - (e.clientY - drag.y) / r.height * 100; apply(false);
+    });
+    function end() { if (drag) { drag = null; apply(true); } }
+    frame.addEventListener("pointerup", end); frame.addEventListener("pointercancel", end);
+    apply(false);
+    return h("div", { class: "adj" },
+      h("p", { class: "hint", style: "margin-bottom:8px", text: "Drag the photo, or use the sliders, to choose which part shows when the website crops it. The frame on the website may be wider or taller than this one." }),
+      frame,
+      h("label", { class: "f" }, h("span", { text: "Left to right" }), sx), h("label", { class: "f" }, h("span", { text: "Up and down" }), sy),
+      h("p", { style: "margin:0 0 6px" },
+        h("button", { class: "btn ghost small", type: "button", text: "Centre it", onclick: function () { pos[0] = 50; pos[1] = 50; apply(true); } }), " ",
+        h("button", { class: "btn small", type: "button", text: "Done", onclick: function () { S.adjust = null; render(); } })));
+  }
   function imageSlot(obj, key, altKey, label, o) {
     o = o || {};
     var src = thumb(obj[key]);
-    return h("div", { class: "slot" },
-      src ? h("img", { src: src, alt: "" }) : h("div", { class: "thumb", style: "width:150px;height:104px" }),
+    var open = S.adjust && S.adjust.obj === obj && S.adjust.key === key && obj[key];
+    return h("div", { class: "slot" + (open ? " adjusting" : "") },
+      open ? adjuster(obj[key], o.shape) : src ? h("img", { src: src, alt: "", style: posStyle(obj[key]) }) : h("div", { class: "thumb", style: "width:150px;height:104px" }),
       h("div", { class: "grow" },
         h("p", { style: "margin:0 0 8px;font-weight:700", text: label || "Photo" }),
         h("p", { style: "margin:0 0 10px" },
           h("button", { class: "btn ghost small", type: "button", text: obj[key] ? "Replace photo" : "Add photo", onclick: function () { pickPhotos(false, function (n) { obj[key] = n[0]; }); } }),
+          obj[key] && S.data.meta[obj[key]] && !open ? h("button", { class: "btn ghost small", type: "button", style: "margin-left:8px", text: "Adjust position", onclick: function () { S.adjust = { obj: obj, key: key }; render(); } }) : null,
           o.removable && obj[key] ? h("button", { class: "btn danger small", type: "button", style: "margin-left:8px", text: "Remove", onclick: function () { delete obj[key]; render(); } }) : null),
         altKey ? field(obj, altKey, "Describe the photo", { long: false, hint: "One plain sentence. Read aloud to people who cannot see it, and used by search engines." }) : null
       ));
@@ -529,7 +569,7 @@
           return h("label", { class: "check" }, el, h("span", { text: s.nav }));
         }))),
       h("div", { class: "card" }, h("h2", { text: "Photos" }),
-        imageSlot(p, "cover", null, "Cover photo (shown in the portfolio grid)"),
+        imageSlot(p, "cover", null, "Cover photo (shown in the portfolio grid)", { shape: "1 / 1" }),
         h("p", { class: "hint", style: "margin-bottom:12px", text: "Gallery photos appear in this order. The website arranges them in rows for you." }),
         h("div", { class: "gal" }, names.map(function (n, i) {
           function mv(d) { return function () { var j = i + d; if (j < 0 || j >= names.length) return; var t = names[i]; names[i] = names[j]; names[j] = t; setPhotos(p, names); render(); }; }
@@ -552,7 +592,7 @@
       var s = S.sub;
       return [backBtn("All services"), h("div", { class: "card" }, h("h2", { text: s.heading }),
         field(s, "heading", "Page heading", { long: false, after: function (v) { s.nav = v; } }), field(s, "intro"),
-        imageSlot(s, "hero", "heroAlt", "Main photo"),
+        imageSlot(s, "hero", "heroAlt", "Main photo", { shape: "1400 / 620" }),
         objList(s.sections, "Sections", function (it) { return [field(it, "h", null, { long: false }), strList(it.p, "Paragraphs", { noun: "a paragraph" }), imageSlot(it, "img", "alt", "Photo (optional)", { removable: true })]; }, function () { return { h: "", p: [""] }; }, "a section"),
         strList(s.includes, "What is included", { short: true, noun: "a line" }),
         objList(s.faq, "Common questions", function (it) { return [field(it, "q", null, { long: false }), field(it, "a")]; }, function () { return { q: "", a: "" }; }, "a question"),
@@ -667,9 +707,9 @@
     return [
       h("p", { class: "lead", text: "Replace any photo on the main pages. Project photos are in Projects; photos on service pages are in Services and prices. Photos are resized for the web automatically." }),
       card("Home page slideshow",
-        objList(d.home.hero, "Slides", function (it) { return imageSlot(it, "img", "alt", "Slide"); }, function () { return { img: "", alt: "" }; }, "a slide")),
+        objList(d.home.hero, "Slides", function (it) { return imageSlot(it, "img", "alt", "Slide", { shape: "16 / 8" }); }, function () { return { img: "", alt: "" }; }, "a slide")),
       card("Home page", d.home.services.tiles.map(function (t) { return imageSlot(t, "img", t.alt != null ? "alt" : null, "Services tile: " + (t.label || t.heading || "")); }), imageSlot(d.home.about, "img", "alt", "About section")),
-      card("About page", imageSlot(pg.about, "img", "alt", "Studio photo"), imageSlot(pg.about.lead, "img", null, pg.about.lead.name), pg.about.team.map(function (m) { return imageSlot(m, "img", null, m.name); })),
+      card("About page", imageSlot(pg.about, "img", "alt", "Studio photo"), imageSlot(pg.about.lead, "img", null, pg.about.lead.name, { shape: "4 / 5" }), pg.about.team.map(function (m) { return imageSlot(m, "img", null, m.name, { shape: "4 / 5" }); })),
       card("Process and Investment", imageSlot(pg.process, "img", "alt", "Process page"), imageSlot(pg.investment, "img", "alt", "Investment page")),
       card("Area pages", pg.areaPages.map(function (a) { return [imageSlot(a, "hero", "heroAlt", a.heading + ": main photo"), a.sections.filter(function (s) { return s.img; }).map(function (s) { return imageSlot(s, "img", "alt", a.heading + ": " + s.h); })]; })),
       card("Welcome page (private)", imageSlot(pg.welcome, "hero", "heroAlt", "Main photo"), pg.welcome.photos.map(function (p, i) { return imageSlot(p, "img", "alt", "Photo " + (i + 1)); })),

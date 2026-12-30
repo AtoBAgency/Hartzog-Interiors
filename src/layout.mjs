@@ -9,7 +9,9 @@ export function img(meta, name, alt, { sizes = "100vw", cls = "", eager = false 
   const ext = m.ext || "webp";
   const srcset = m.widths.map((w) => `/img/${name}-${w}.${ext} ${w}w`).join(", ");
   const largest = m.widths[m.widths.length - 1];
-  return `<img src="/img/${name}-${largest}.${ext}" srcset="${srcset}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""}${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+  // Where the photo sits inside a cropped frame, set in the editor (left-right %, up-down %).
+  const pos = Array.isArray(m.pos) && m.pos.length === 2 ? ` style="object-position:${Math.min(100, Math.max(0, Number(m.pos[0]) || 0))}% ${Math.min(100, Math.max(0, Number(m.pos[1]) || 0))}%"` : "";
+  return `<img src="/img/${name}-${largest}.${ext}" srcset="${srcset}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(alt)}"${pos}${cls ? ` class="${cls}"` : ""}${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
 }
 
 // URL of an image at (or just above) the wanted width, for share previews.
