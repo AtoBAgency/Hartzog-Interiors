@@ -762,16 +762,20 @@
   function saveClient(c) {
     var prev = c.id ? S.crm.clients.filter(function (x) { return x.id === c.id; })[0] : null;
     var notify = [];
-    (c.projects || []).forEach(function (p) {
-      var was = prev && p.id ? prev.projects.filter(function (x) { return x.id === p.id; })[0] : null;
-      var tpl = S.crm.settings.statusEmails[p.status];
-      if ((!was || was.status !== p.status) && S.crm.emailReady && tpl && tpl.on && c.email && !c.optOut) {
-        if (window.confirm("Also send " + (c.name || "this client") + " the \"" + tpl.subject + "\" email" + (p.name ? " about " + p.name : "") + "?\n\nOK sends it. Cancel saves without emailing.")) notify.push(p.id || "new");
-      }
-    });
+    var camps = (S.crm.settings.campaigns || []).filter(function (x) { return x.on; });
+    function describe(list) { return list.map(function (x) { return "\"" + x.name + "\""; }).join(" and "); }
+    if (S.crm.emailReady && c.email && !c.optOut) {
+      (c.projects || []).forEach(function (p) {
+        var was = prev && p.id ? prev.projects.filter(function (x) { return x.id === p.id; })[0] : null;
+        var hit = camps.filter(function (x) { return x.trigger.type === "status" && x.trigger.status === p.status; });
+        if ((!was || was.status !== p.status) && hit.length && window.confirm("Start the " + describe(hit) + " campaign for " + (c.name || "this client") + (p.name ? " (" + p.name + ")" : "") + "?\n\nOK starts it. Cancel saves without starting it.")) notify.push(p.id || "new");
+      });
+      var add = camps.filter(function (x) { return x.trigger.type === "added"; });
+      if (!prev && add.length && window.confirm("Start the " + describe(add) + " campaign for " + (c.name || "this client") + "?\n\nOK starts it. Cancel saves without starting it.")) notify.push("client");
+    }
     return crmPost({ action: "save", client: c, notify: notify }).then(function (j) {
       putClient(j.client);
-      toast(j.emailed ? "Saved, and the email was sent." : j.emailError ? "Saved, but the email did not send: " + j.emailError : "Saved.", !!j.emailError);
+      toast(j.emailed ? "Saved, and the first email was sent." : j.emailError ? "Saved, but the email did not send: " + j.emailError : "Saved.", !!j.emailError);
       return j.client;
     }, function (e) { if (e.message !== "signed-out") toast(e.message, true); throw e; });
   }
@@ -799,8 +803,11 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
     });
     var allP = [].concat.apply([], list.map(function (c) { return c.projects; }));
     function sum(k) { return allP.reduce(function (a, p) { return a + (Number(p[k]) || 0); }, 0); }
-    var search = h("input", { type: "text", placeholder: "Search by name, project or email", value: S.crmSearch || "" });
-    search.addEventListener("change", function () { S.crmSearch = search.value; render(); });
+    var search = h("input", { type: "text", id: "crm-search", placeholder: "Search by name, project or email", value: S.crmSearch || "" });
+    search.addEventListener("input", function () {
+      S.crmSearch = search.value; clearTimeout(S.searchTimer);
+      S.searchTimer = setTimeout(function () { render(); var el = document.getElementById("crm-search"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 350);
+    });
     return [
       h("p", { class: "lead", text: "Everyone you are working with, their projects, and where each one stands. Changes here save straight away; they are private and never appear on the website." }),
       h("p", {}, h("button", { class: "btn", type: "button", text: "+ Add a client", onclick: function () { S.sub = { name: "", email: "", phone: "", address: "", source: "", notes: "", newsletter: true, projects: [blankProject()], _draft: true }; render(); } }), " ",
@@ -862,7 +869,7 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
             h("div", { class: "row2" }, field(p, "budget", "Budget ($)", { long: false, after: function (v) { p.budget = v; } }), field(p, "billed", "Billed so far ($)", { long: false })),
             h("div", { class: "row2" }, field(p, "started", "Started", { long: false, type: "date" }), field(p, "finished", "Finished", { long: false, type: "date" })),
             field(p, "notes", "Project notes", { long: true, rows: 2 }),
-            was && was.status === "complete" && S.crm.emailReady && c.email && !c.optOut ? h("p", { style: "margin:0 0 12px" }, sendNow("review", (was.sent && was.sent.review && was.sent.review !== "imported" ? "Resend" : "Send") + " the review request", was), " ", sendNow("checkin", (was.sent && was.sent.checkin && was.sent.checkin !== "imported" ? "Resend" : "Send") + " the check-in", was)) : null);
+            was && was.status === "complete" && S.crm.emailReady && c.email && !c.optOut ? h("p", { style: "margin:0 0 12px" }, sendNow("review", (was.sent && was.sent.review && was.sent.review !== "imported" ? "Resend" : "Send") + " the review request", was), ) : null);
         })),
       h("p", {}, h("button", { class: "btn", type: "button", text: "Save client", onclick: function () {
         if (!c.name.trim()) { toast("A client needs a name.", true); return; }
@@ -872,6 +879,22 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
           S.sub = null; render();
         }, function () {});
       } })),
+      !c._draft ? (function () {
+        var act = (c.enrollments || []).filter(function (e) { return !e.done; }), past = (c.enrollments || []).filter(function (e) { return e.done; }).slice(0, 6);
+        var camps = (S.crm.settings.campaigns || []).filter(function (x) { return x.on; });
+        var pick = h("select", { style: "width:auto;max-width:260px" }, camps.map(function (x) { return h("option", { value: x.id, text: x.name }); }));
+        var proj = h("select", { style: "width:auto;max-width:220px" }, (saved ? saved.projects : []).map(function (p) { return h("option", { value: p.id, text: p.name || "Project" }); }));
+        function name(e) { var x = (S.crm.settings.campaigns || []).filter(function (k) { return k.id === e.campaignId; })[0]; return x ? x.name : e.name || "Campaign"; }
+        return h("div", { class: "card" }, h("h2", { text: "Drip campaigns" }),
+          act.length ? h("div", { class: "rowlist" }, act.map(function (e) {
+            return h("div", { class: "rowitem" }, h("div", { class: "grow" }, h("b", { text: name(e) }), h("span", { text: "Next step on or after " + fmtDate(e.nextAt) })),
+              h("button", { class: "btn ghost small", type: "button", text: "Stop", onclick: function () { crmPost({ action: "unenroll", id: c.id, enrollmentId: e.id }).then(function (j) { S.sub = editCopy(putClient(j.client)); render(); }, function (er) { toast(er.message, true); }); } }));
+          })) : h("p", { class: "hint", style: "margin-bottom:10px", text: "Not in any campaign right now." }),
+          camps.length && S.crm.emailReady && c.email && !c.optOut ? h("p", { class: "nl-add" }, pick, proj, h("button", { class: "btn ghost small", type: "button", text: "Add to this campaign", onclick: function () {
+            crmPost({ action: "enroll", id: c.id, campaignId: pick.value, projectId: proj.value }).then(function (j) { S.sub = editCopy(putClient(j.client)); render(); toast(j.emailed ? "Added, and the first email was sent." : "Added."); }, function (er) { toast(er.message, true); });
+          } })) : null,
+          past.length ? h("p", { class: "hint", text: "Earlier: " + past.map(function (e) { return name(e) + " (" + (e.reason || "ended").toLowerCase() + ")"; }).join("; ") }) : null);
+      })() : null,
       !c._draft && (c.log || []).length ? h("div", { class: "card" }, h("h2", { text: "Emails sent" }), table(["Email", "Project", "When"], c.log.map(function (l) { return [l.subject, l.project || "", fmtDate(l.at)]; }))) : null,
       !c._draft ? h("p", {}, h("button", { class: "btn danger", type: "button", text: "Delete this client", onclick: function () {
         if (!window.confirm("Delete " + c.name + " and their history for good?")) return;
@@ -1021,64 +1044,136 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
 
   V.emails = function () {
     if (!S.crm) { crmLoad().then(render, function (e) { if (e.message !== "signed-out") { toast(e.message, true); } }); return h("p", { class: "lead", text: "Loading…" }); }
-    if (S.crm.missing) return h("p", { class: "msg", text: "Emails will be available after the next website update finishes." });
-    if (!S.crm.settings.design) S.crm.settings.design = { font: "modern", color: "#1f1f1f" };
+    if (S.crm.missing) return h("p", { class: "msg", text: "Drip campaigns will be available after the next website update finishes." });
     var set = S.crm.settings, ready = S.crm.emailReady;
-    function test(tpl, marketing) {
+    if (!set.design) set.design = { font: "modern", color: "#1f1f1f" };
+    if (!set.campaigns) set.campaigns = [];
+    var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    function saveSettings(msg) {
+      return crmPost({ action: "settings", settings: set }).then(function (j) {
+        var openId = S.sub && S.sub.id; S.crm.settings = j.settings;
+        if (openId) S.sub = j.settings.campaigns.filter(function (c) { return c.id === openId; })[0] || null;
+        render(); toast(msg || "Saved.");
+      }, function (e) { toast(e.message, true); });
+    }
+    function test(tpl) {
       return h("button", { class: "btn ghost small", type: "button", disabled: !ready, text: "Send me a test", onclick: function () {
-        crmPost({ action: "test", subject: tpl.subject, body: tpl.body, marketing: marketing }).then(function (j) { toast("Test sent to " + j.to + "."); }, function (e) { toast(e.message, true); });
+        crmPost({ action: "test", subject: tpl.subject, body: tpl.body }).then(function (j) { toast("Test sent to " + j.to + "."); }, function (e) { toast(e.message, true); });
       } });
     }
-    function tplCard(title, hint, tpl, o) {
-      o = o || {};
-      return h("div", { class: "item", style: "padding-bottom:14px" },
-        h("p", { style: "margin:0 0 4px;font-weight:700", text: title }), h("p", { class: "hint", style: "margin-bottom:12px", text: hint }),
-        check(tpl, "on", "Switched on"),
-        o.days ? field(tpl, "days", o.days, { long: false, after: function (v) { tpl.days = Number(v) || 0; } }) : null,
-        field(tpl, "subject", "Subject", { long: false }), field(tpl, "body", "Message", { long: true, rows: 9 }),
-        test(tpl, o.marketing !== false));
+    function triggerText(c) {
+      return c.trigger.type === "status" ? "Starts when a project moves to \"" + statusLabel(c.trigger.status) + "\"" : c.trigger.type === "added" ? "Starts when a new client is added" : "Starts only when you add someone by hand";
     }
+    function timeline(c) {
+      var day = 0, out = [];
+      c.steps.forEach(function (s) { if (s.type === "wait") day += Number(s.days) || 0; else out.push((day === 0 ? "Right away" : "Day " + day) + ": " + (s.subject || "(no subject)")); });
+      return out;
+    }
+    function inCampaign(c) {
+      var n = 0; S.crm.clients.forEach(function (cl) { (cl.enrollments || []).forEach(function (e) { if (!e.done && e.campaignId === c.id) n++; }); }); return n;
+    }
+
+    // ----- one campaign -----
+    if (S.sub && set.campaigns.indexOf(S.sub) >= 0) {
+      var c = S.sub;
+      var trig = h("select", {}, h("option", { value: "status", text: "A project moves to a status", selected: c.trigger.type === "status" }), h("option", { value: "added", text: "A new client is added", selected: c.trigger.type === "added" }), h("option", { value: "manual", text: "Only when I add someone by hand", selected: c.trigger.type === "manual" }));
+      trig.addEventListener("change", function () { c.trigger = trig.value === "status" ? { type: "status", status: set.statuses[0].id } : { type: trig.value }; render(); });
+      var stSel = h("select", {}, set.statuses.map(function (s) { return h("option", { value: s.id, text: s.label, selected: c.trigger.status === s.id }); }));
+      stSel.addEventListener("change", function () { c.trigger.status = stSel.value; });
+      var hour = h("select", { style: "width:auto" }, [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map(function (hr) { return h("option", { value: String(hr), text: (hr % 12 || 12) + (hr < 12 ? " am" : " pm"), selected: (c.hour || 10) === hr }); }));
+      hour.addEventListener("change", function () { c.hour = Number(hour.value); });
+      var people = [];
+      S.crm.clients.forEach(function (cl) { (cl.enrollments || []).forEach(function (e) { if (!e.done && e.campaignId === c.id) people.push({ cl: cl, e: e }); }); });
+      var day = 0;
+      return [backBtn("All campaigns"),
+        h("div", { class: "card" }, h("h2", { text: "Campaign" }),
+          field(c, "name", "Name", { long: false }),
+          check(c, "on", "Switched on"),
+          h("div", { class: "row2" }, h("label", { class: "f" }, h("span", { text: "Starts when" }), trig), c.trigger.type === "status" ? h("label", { class: "f" }, h("span", { text: "Which status" }), stSel) : h("div", {})),
+          c.trigger.type === "status" ? check(c, "exitOnStatus", "Stop the campaign if the project moves on to a different status") : null,
+          h("fieldset", { class: "grp" }, h("legend", { text: "Send days and time" }),
+            h("p", { class: "hint", style: "margin-bottom:10px", text: "Emails that come after a wait only go out on the days ticked here, from the time chosen (Indiana time). An email at the very start of a campaign goes out right away." }),
+            h("div", { class: "chips" }, DAYS.map(function (d, i) {
+              return h("button", { class: "chip", type: "button", "aria-pressed": String((c.days || []).indexOf(i) >= 0), text: d, onclick: function () { var cur = c.days || []; c.days = cur.indexOf(i) >= 0 ? cur.filter(function (x) { return x !== i; }) : cur.concat([i]).sort(); render(); } });
+            })),
+            h("label", { class: "f" }, h("span", { text: "Send from" }), hour))),
+        h("div", { class: "card" }, h("h2", { text: "Steps" }),
+          h("p", { class: "hint", style: "margin-bottom:12px", text: "The steps run from top to bottom. Use {first_name} and {project} in any email. A line with only {review_link} becomes the five stars and review button; that email is skipped for clients who have already left a review." }),
+          c.steps.map(function (s, i) {
+            if (s.type === "wait") {
+              day += Number(s.days) || 0;
+              var d = h("input", { type: "text", value: String(s.days), style: "width:80px", inputmode: "numeric", "aria-label": "Days to wait" });
+              // No redraw here: redrawing while someone is mid-click on the next button would swallow the click.
+              d.addEventListener("input", function () { s.days = Math.max(0, Math.round(Number(d.value) || 0)); });
+              return h("div", { class: "item step-wait" }, h("div", { class: "item-tools" }, h("b", { style: "margin-right:auto;font-size:13px", text: "Wait" }), tools(c.steps, i)), h("p", { style: "margin:0 0 12px;display:flex;gap:10px;align-items:center" }, d, h("span", { text: "days, then continue" })));
+            }
+            return h("div", { class: "item" }, h("div", { class: "item-tools" }, h("b", { style: "margin-right:auto;font-size:13px", text: "Email · " + (day === 0 ? "sent right away" : "day " + day) }), tools(c.steps, i)),
+              field(s, "subject", "Subject", { long: false }), field(s, "body", "Message", { long: true, rows: 8 }), h("p", { style: "margin:0 0 12px" }, test(s)));
+          }),
+          h("p", { class: "nl-add" },
+            h("button", { class: "btn ghost small", type: "button", text: "+ Wait", onclick: function () { c.steps.push({ type: "wait", days: 7 }); render(); } }),
+            h("button", { class: "btn ghost small", type: "button", text: "+ Email", onclick: function () { c.steps.push({ type: "email", subject: "", body: "Hi {first_name},\n\n" }); render(); } }))),
+        h("p", { class: "nl-add" },
+          h("button", { class: "btn", type: "button", text: "Save campaign", onclick: function () { saveSettings("Campaign saved."); } }),
+          h("button", { class: "btn danger", type: "button", text: "Delete campaign", onclick: function () {
+            if (!window.confirm("Delete \"" + c.name + "\"? Anyone part-way through it will stop receiving it.")) return;
+            set.campaigns.splice(set.campaigns.indexOf(c), 1); S.sub = null; saveSettings("Campaign deleted.");
+          } })),
+        h("div", { class: "card" }, h("h2", { text: "People in this campaign now (" + people.length + ")" }),
+          people.length ? h("div", { class: "rowlist" }, people.map(function (x) {
+            return h("div", { class: "rowitem" }, h("div", { class: "grow" }, h("b", { text: x.cl.name }), h("span", { text: "Step " + (x.e.step + 1) + " of " + c.steps.length + " · next on or after " + fmtDate(x.e.nextAt) })),
+              h("button", { class: "btn ghost small", type: "button", text: "Take out", onclick: function () { crmPost({ action: "unenroll", id: x.cl.id, enrollmentId: x.e.id }).then(function (j) { putClient(j.client); render(); }, function (e) { toast(e.message, true); }); } }));
+          })) : h("p", { class: "hint", text: "Nobody yet." })),
+      ];
+    }
+    S.sub = null;
+
+    // ----- all campaigns and settings -----
     return [
-      h("p", { class: "lead", text: "The follow-up emails that go out as a project moves along: one for each status, a review request, and a check-in a few months later. Automatic emails only go out when they are switched on here, and never to anyone who has unsubscribed." }),
-      ready ? null : h("div", { class: "msg", text: "Email is not connected yet. You can write and save everything now; nothing will send until House Edge Marketing finishes connecting your email." }),
-      h("div", { class: "card" }, h("h2", { text: "Look and feel" }),
-        h("p", { class: "hint", style: "margin-bottom:12px", text: "Used by the newsletter and every automatic email. Your logo is added at the top. Note: Gmail and Outlook show their own standard fonts; Apple Mail shows these exactly." }),
+      h("p", { class: "lead", text: "Build your own email sequences: choose what starts each one, then add emails and the waits between them. Nobody receives a campaign that is switched off, and anyone who unsubscribes is skipped." }),
+      ready ? null : h("div", { class: "msg", text: "Email is not connected yet. You can build and save campaigns now; nothing will send until House Edge Marketing finishes connecting your email." }),
+      h("p", {}, h("button", { class: "btn", type: "button", text: "+ New campaign", onclick: function () {
+        var c = { id: "c" + Date.now().toString(36), name: "New campaign", on: false, trigger: { type: "manual" }, days: [1, 2, 3, 4, 5], hour: 10, exitOnStatus: false, steps: [{ type: "email", subject: "", body: "Hi {first_name},\n\n" }] };
+        set.campaigns.push(c); S.sub = c; render(); window.scrollTo(0, 0);
+      } })),
+      set.campaigns.length ? h("div", { class: "rowlist" }, set.campaigns.map(function (c) {
+        var tl = timeline(c);
+        return h("div", { class: "rowitem" },
+          h("div", { class: "grow" }, h("b", {}, c.name, " ", h("span", { class: "pill" + (c.on ? " on" : ""), text: c.on ? "On" : "Off" })),
+            h("span", { text: triggerText(c) + " · " + tl.length + (tl.length === 1 ? " email" : " emails") + " · " + inCampaign(c) + " in it now" }),
+            h("span", { style: "display:block;margin-top:4px", text: tl.join("  →  ") })),
+          h("button", { class: "btn ghost small", type: "button", text: "Edit", onclick: function () { S.sub = c; render(); window.scrollTo(0, 0); } }));
+      })) : h("p", { class: "msg", text: "No campaigns yet." }),
+      h("div", { class: "card", style: "margin-top:26px" }, h("h2", { text: "Look and feel" }),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "Used by the newsletter and every campaign email. Your logo is added at the top. Note: Gmail and Outlook show their own standard fonts; Apple Mail shows these exactly." }),
         (function () {
           var styles = (window.EmailRender && window.EmailRender.FONT_STYLES) || {};
           var sel = h("select", {}, Object.keys(styles).map(function (k) { return h("option", { value: k, text: styles[k].label, selected: set.design.font === k }); }));
           sel.addEventListener("change", function () { set.design.font = sel.value; });
           var col = h("input", { type: "color", value: set.design.color, style: "width:70px;height:40px;padding:2px" });
           col.addEventListener("input", function () { set.design.color = col.value; });
-          return h("div", { class: "row2" }, h("label", { class: "f" }, h("span", { text: "Font style" }), sel), h("label", { class: "f" }, h("span", { text: "Button colour" }), col));
+          return h("div", { class: "row2" }, h("label", { class: "f" }, h("span", { text: "Font style" }), sel), h("label", { class: "f" }, h("span", { text: "Button and box colour" }), col));
         })()),
-      h("div", { class: "card" }, h("h2", { text: "Automatic emails" }),
-        h("p", { class: "hint", style: "margin-bottom:14px", text: "You can use {first_name}, {project} and {review_link} in any message. Press Save drip campaign settings at the bottom after making changes." }),
-        set.statuses.map(function (s) {
-          var tpl = set.statusEmails[s.id];
-          if (!tpl) return h("p", { style: "margin:0 0 10px" }, h("button", { class: "btn ghost small", type: "button", text: "+ Add an email for \"" + s.label + "\"", onclick: function () { set.statusEmails[s.id] = { on: false, subject: "An update on your project", body: "Hi {first_name},\n\n" }; render(); } }));
-          return tplCard("When a client moves to \"" + s.label + "\"", "You are asked each time before it sends.", tpl, { marketing: false });
-        }),
-        tplCard("Review request", "Sent automatically after a project is marked complete. The line {review_link} becomes five gold stars and a review button. Needs your Google review link below.", set.review, { days: "Days after completion" }),
-        tplCard("Check-in", "Sent automatically after a project is marked complete.", set.checkin, { days: "Days after completion" })),
       h("div", { class: "card" }, h("h2", { text: "Basics" }),
         field(set, "reviewUrl", "Google review link", { long: false, placeholder: "https://g.page/r/…/review", hint: "The link that opens the review box on your Google Business Profile." }),
         field(set, "replyTo", "Replies go to", { long: false, type: "email" }),
         field(set, "address", "Business name and mailing address (shown at the bottom of every email)", { long: false })),
+      h("div", { class: "card" }, h("h2", { text: "Review request email" }),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "Sent when you press Send request on the Google reviews tab." }),
+        field(set.review, "subject", "Subject", { long: false }), field(set.review, "body", "Message", { long: true, rows: 8 }), test(set.review)),
       h("div", { class: "card" }, h("h2", { text: "Client statuses" }),
-        h("p", { class: "hint", style: "margin-bottom:12px", text: "The stages a client moves through. Rename them freely. \"Project complete\" can be renamed but not removed." }),
+        h("p", { class: "hint", style: "margin-bottom:12px", text: "The stages a project moves through. Rename them freely. \"Project complete\" can be renamed but not removed." }),
         set.statuses.map(function (s, i) {
           var el = h("input", { type: "text", value: s.label });
           el.addEventListener("input", function () { s.label = el.value; });
           return h("div", { class: "strrow" }, el, tools(set.statuses, i).slice(0, 2),
             s.id === "complete" ? null : h("button", { class: "icon", type: "button", title: "Remove", "aria-label": "Remove", text: "✕", onclick: function () {
-              if (S.crm.clients.some(function (c) { return c.status === s.id; })) { toast("Move the clients in \"" + s.label + "\" to another status first.", true); return; }
+              if (S.crm.clients.some(function (c) { return c.projects.some(function (p) { return p.status === s.id; }); })) { toast("Move the projects in \"" + s.label + "\" to another status first.", true); return; }
               set.statuses.splice(i, 1); render();
             } }));
         }),
         h("button", { class: "btn ghost small", type: "button", text: "+ Add a status", onclick: function () { set.statuses.push({ id: "s" + Date.now().toString(36), label: "New status" }); render(); } })),
-      h("p", {}, h("button", { class: "btn", type: "button", text: "Save drip campaign settings", onclick: function () {
-        crmPost({ action: "settings", settings: set }).then(function (j) { S.crm.settings = j.settings; render(); toast("Settings saved."); }, function (e) { toast(e.message, true); });
-      } })),
+      h("p", {}, h("button", { class: "btn", type: "button", text: "Save settings", onclick: function () { saveSettings("Settings saved."); } })),
     ];
   };
 

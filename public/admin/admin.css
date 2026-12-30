@@ -133,3 +133,7 @@ table.t th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; 
 @media (max-width: 1100px) { .nl { grid-template-columns: 1fr; } .nl-side { position: static; } .nl-frame { height: 640px; } }
 
 .side .group { padding: 16px 22px 6px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #8f8f8f; }
+
+.pill { display: inline-block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; padding: 2px 8px; border: 1px solid var(--line); color: var(--soft); vertical-align: 2px; }
+.pill.on { background: var(--good); border-color: var(--good); color: #fff; }
+.step-wait { background: #fff; border-style: dashed; }

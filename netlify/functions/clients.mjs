@@ -1,7 +1,7 @@
 // The editor's Clients and Emails tabs. Signed-in editors only.
 import { connectLambda } from "@netlify/blobs";
 import { json, signedIn } from "./_auth.mjs";
-import { buildEmail, buildMessage, canEmail, clientsStore, configStore, emailReady, forProject, getClient, imageStore, listClients, loadSettings, logSend, newId, newToken, normalize, refreshReviews, reviewsReady, sendEmails, siteUrl } from "../lib/crm.mjs";
+import { advance, buildEmail, buildMessage, canEmail, enroll, clientsStore, configStore, emailReady, forProject, getClient, imageStore, listClients, loadSettings, logSend, newId, newToken, normalize, refreshReviews, reviewsReady, sendEmails, siteUrl } from "../lib/crm.mjs";
 
 // Keeps only what a newsletter block is allowed to contain.
 const TYPES = ["heading", "text", "image", "button", "project", "divider", "review", "callout", "callouts", "split"];
@@ -63,13 +63,14 @@ export const handler = async (event, context) => {
       c.updated = now;
       let emailed = 0, emailError = "";
       const notify = Array.isArray(body.notify) ? body.notify.map(String) : [];
+      // Start the campaigns the editor confirmed: by project status, and for a brand-new client.
+      const active = settings.campaigns.filter((x) => x.on);
       for (const p of changedProjects) {
-        const tpl = settings.statusEmails[p.status];
         if (!notify.includes(p.id) && !(notify.includes("new") && !old.has(p.id))) continue;
-        if (!tpl || !tpl.on || !canEmail(c)) continue;
-        try { await sendEmails([buildEmail(tpl, forProject(c, p), settings, { marketing: false })]); logSend(c, p, "status:" + p.status, tpl.subject); emailed++; }
-        catch (err) { emailError = err.message; }
+        for (const camp of active) if (camp.trigger.type === "status" && camp.trigger.status === p.status) enroll(c, camp, p);
       }
+      if (!prev && notify.includes("client")) for (const camp of active) if (camp.trigger.type === "added") enroll(c, camp, c.projects[0]);
+      try { emailed = await advance(c, settings); } catch (err) { emailError = err.message; }
       await store.setJSON(c.id, c);
       return json(200, { client: c, emailed, emailError });
     }
@@ -103,13 +104,24 @@ export const handler = async (event, context) => {
 
     if (body.action === "settings") {
       const s = body.settings || {};
-      const tpl = (t, d) => ({ on: !!(t && t.on), subject: str(t && t.subject, 200) || d.subject, body: str(t && t.body, 6000) || d.body, ...(d.days != null ? { days: Math.min(730, Math.max(0, Number(t && t.days) || d.days)) } : {}) });
       const statuses = (Array.isArray(s.statuses) ? s.statuses : []).map((x) => ({ id: str(x.id, 40).toLowerCase().replace(/[^a-z0-9-]/g, ""), label: str(x.label, 60).trim() })).filter((x) => x.id && x.label).slice(0, 12);
-      if (!statuses.some((x) => x.id === "complete")) return json(400, { error: "The \"Project complete\" status cannot be removed. Review requests and check-ins depend on it." });
-      const statusEmails = {};
-      for (const st of statuses) { const t = s.statusEmails && s.statusEmails[st.id]; if (t) statusEmails[st.id] = tpl(t, settings.statusEmails[st.id] || { subject: "An update on your project", body: "Hi {first_name},\n\n" }); }
+      if (!statuses.some((x) => x.id === "complete")) return json(400, { error: "The \"Project complete\" status cannot be removed. The Google reviews tab depends on it." });
+      const campaigns = (Array.isArray(s.campaigns) ? s.campaigns : []).slice(0, 30).map((x) => {
+        const type = ["status", "added", "manual"].includes(x.trigger && x.trigger.type) ? x.trigger.type : "manual";
+        const days = (Array.isArray(x.days) ? x.days : []).map(Number).filter((d) => d >= 0 && d <= 6);
+        return {
+          id: str(x.id, 40).replace(/[^a-z0-9-]/gi, "") || newId(), name: str(x.name, 100).trim() || "Untitled campaign", on: !!x.on,
+          trigger: type === "status" ? { type, status: statuses.some((st) => st.id === x.trigger.status) ? x.trigger.status : statuses[0].id } : { type },
+          days: days.length ? [...new Set(days)].sort() : [1, 2, 3, 4, 5], hour: Math.min(19, Math.max(6, Number(x.hour) || 10)), exitOnStatus: !!x.exitOnStatus,
+          steps: (Array.isArray(x.steps) ? x.steps : []).slice(0, 30).map((st) => (st && st.type === "wait"
+            ? { type: "wait", days: Math.min(730, Math.max(0, Math.round(Number(st.days) || 0))) }
+            : { type: "email", subject: str(st && st.subject, 200), body: str(st && st.body, 8000) })),
+        };
+      });
+      for (const c of campaigns) if (c.on && c.steps.some((st) => st.type === "email" && (!st.subject.trim() || !st.body.trim()))) return json(400, { error: `"${c.name}" has an email with no subject or no message. Fill it in or switch the campaign off.` });
+      const review = { subject: str(s.review && s.review.subject, 200) || settings.review.subject, body: str(s.review && s.review.body, 8000) || settings.review.body };
       const design = { font: ["modern", "elegant", "classic"].includes(s.design && s.design.font) ? s.design.font : "modern", color: /^#[0-9a-f]{6}$/i.test((s.design && s.design.color) || "") ? s.design.color : "#1f1f1f" };
-      const next = { design, statuses, statusEmails, replyTo: str(s.replyTo, 200).trim(), address: str(s.address, 300).trim() || settings.address, reviewUrl: /^https:\/\//.test(s.reviewUrl || "") ? str(s.reviewUrl, 500).trim() : "", review: tpl(s.review, settings.review), checkin: tpl(s.checkin, settings.checkin) };
+      const next = { design, statuses, campaigns, review, replyTo: str(s.replyTo, 200).trim(), address: str(s.address, 300).trim() || settings.address, reviewUrl: /^https:\/\//.test(s.reviewUrl || "") ? str(s.reviewUrl, 500).trim() : "" };
       await configStore().setJSON("settings", next);
       return json(200, { settings: await loadSettings() });
     }
@@ -127,6 +139,29 @@ export const handler = async (event, context) => {
       return json(200, { url: `${siteUrl()}/.netlify/functions/email-image?id=${id}` });
     }
 
+    // Add a client to a campaign by hand, or take them out of one.
+    if (body.action === "enroll") {
+      const c = await getClient(body.id);
+      const camp = settings.campaigns.find((x) => x.id === body.campaignId);
+      if (!c || !camp) return json(400, { error: "That campaign no longer exists." });
+      if (!camp.on) return json(400, { error: "Switch the campaign on first." });
+      if (!canEmail(c)) return json(400, { error: c.optOut ? "This client has unsubscribed." : "This client has no email address." });
+      const p = c.projects.find((x) => x.id === body.projectId) || c.projects[0];
+      if (!enroll(c, camp, p)) return json(400, { error: "They are already in that campaign." });
+      let emailed = 0; try { emailed = await advance(c, settings); } catch (err) { console.error(err); }
+      c.updated = new Date().toISOString();
+      await store.setJSON(c.id, c);
+      return json(200, { client: c, emailed });
+    }
+    if (body.action === "unenroll") {
+      const c = await getClient(body.id);
+      const e = c && (c.enrollments || []).find((x) => x.id === body.enrollmentId);
+      if (!e) return json(400, { error: "Not found." });
+      e.done = true; e.reason = "Stopped by hand"; e.endedAt = new Date().toISOString();
+      await store.setJSON(c.id, c);
+      return json(200, { client: c });
+    }
+
     // Everything below sends email.
     if (!emailReady()) return json(400, { error: "Email is not connected yet." });
 
@@ -141,7 +176,7 @@ export const handler = async (event, context) => {
 
     if (body.action === "sendOne") {
       const c = await getClient(body.id);
-      const tpl = body.kind === "review" ? settings.review : body.kind === "checkin" ? settings.checkin : null;
+      const tpl = body.kind === "review" ? settings.review : null;
       const p = c && (c.projects.find((x) => x.id === body.projectId) || c.projects[0]);
       if (!c || !tpl || !p) return json(400, { error: "Nothing to send." });
       if (!canEmail(c)) return json(400, { error: c.optOut ? "This client has unsubscribed." : "This client has no email address." });

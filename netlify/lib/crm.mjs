@@ -29,22 +29,32 @@ export const DEFAULTS = {
   address: "Hartzog Interiors, 1116 East State Blvd, Fort Wayne, Indiana 46805",
   reviewUrl: "",
   design: { font: "modern", color: "#1f1f1f" },
-  // Every automatic email starts switched off, so nothing is sent until the wording has been approved.
-  statusEmails: {
-    pending: { on: false, subject: "Next steps for your project", body: "Hi {first_name},\n\nThank you for choosing Hartzog Interiors. We are getting everything ready for {project} and will be in touch shortly with next steps and timing.\n\nIf you have questions in the meantime, just reply to this email." + SIGN },
-    progress: { on: false, subject: "Your project is underway", body: "Hi {first_name},\n\nGood news: {project} is officially underway. We will keep you posted at each stage, and you can reply to this email any time with questions." + SIGN },
-    complete: { on: false, subject: "Your project is complete", body: "Hi {first_name},\n\nIt was a pleasure working with you on {project}. We hope you love the finished space as much as we do.\n\nIf anything needs attention as you settle in, reply to this email and we will take care of it." + SIGN },
-  },
-  review: { on: false, days: 7, subject: "Would you share your experience?", body: "Hi {first_name},\n\nNow that you have had some time to enjoy {project}, would you be willing to leave us a short Google review? It only takes a minute and it helps other homeowners find us.\n\n{review_link}\n\nThank you so much." + SIGN },
-  checkin: { on: false, days: 90, subject: "Checking in on your home", body: "Hi {first_name},\n\nIt has been a few months since we finished {project}, and we wanted to check in. How is everything holding up? If there is anything you would like adjusted, or a next room you have been thinking about, we would love to hear from you." + SIGN },
+  // The email used by "Send request" on the Google reviews tab.
+  review: { subject: "Would you share your experience?", body: "Hi {first_name},\n\nNow that you have had some time to enjoy {project}, would you be willing to leave us a short Google review? It only takes a minute and it helps other homeowners find us.\n\n{review_link}\n\nThank you so much." + SIGN },
+  // Starter campaigns. Every one begins switched off, so nothing is sent until the wording has been approved.
+  campaigns: [
+    { id: "welcome", name: "New project welcome", on: false, trigger: { type: "status", status: "pending" }, days: [1, 2, 3, 4, 5], hour: 10, exitOnStatus: false, steps: [
+      { type: "email", subject: "Next steps for your project", body: "Hi {first_name},\n\nThank you for choosing Hartzog Interiors. We are getting everything ready for {project} and will be in touch shortly with next steps and timing.\n\nIf you have questions in the meantime, just reply to this email." + SIGN },
+    ] },
+    { id: "underway", name: "Project underway", on: false, trigger: { type: "status", status: "progress" }, days: [1, 2, 3, 4, 5], hour: 10, exitOnStatus: false, steps: [
+      { type: "email", subject: "Your project is underway", body: "Hi {first_name},\n\nGood news: {project} is officially underway. We will keep you posted at each stage, and you can reply to this email any time with questions." + SIGN },
+    ] },
+    { id: "after", name: "After a project is complete", on: false, trigger: { type: "status", status: "complete" }, days: [2, 3, 4], hour: 10, exitOnStatus: true, steps: [
+      { type: "email", subject: "Your project is complete", body: "Hi {first_name},\n\nIt was a pleasure working with you on {project}. We hope you love the finished space as much as we do.\n\nIf anything needs attention as you settle in, reply to this email and we will take care of it." + SIGN },
+      { type: "wait", days: 7 },
+      { type: "email", subject: "Would you share your experience?", body: "Hi {first_name},\n\nNow that you have had some time to enjoy {project}, would you be willing to leave us a short Google review? It only takes a minute and it helps other homeowners find us.\n\n{review_link}\n\nThank you so much." + SIGN },
+      { type: "wait", days: 83 },
+      { type: "email", subject: "Checking in on your home", body: "Hi {first_name},\n\nIt has been a few months since we finished {project}, and we wanted to check in. How is everything holding up? If there is anything you would like adjusted, or a next room you have been thinking about, we would love to hear from you." + SIGN },
+    ] },
+  ],
 };
 
 export async function loadSettings() {
   const saved = (await configStore().get("settings", { type: "json" })) || {};
   const s = { ...DEFAULTS, ...saved };
-  s.statusEmails = { ...DEFAULTS.statusEmails, ...(saved.statusEmails || {}) };
-  s.review = { ...DEFAULTS.review, ...(saved.review || {}) };
-  s.checkin = { ...DEFAULTS.checkin, ...(saved.checkin || {}) };
+  s.review = { subject: (saved.review && saved.review.subject) || DEFAULTS.review.subject, body: (saved.review && saved.review.body) || DEFAULTS.review.body };
+  s.campaigns = Array.isArray(saved.campaigns) ? saved.campaigns : DEFAULTS.campaigns;
+  delete s.statusEmails; delete s.checkin;
   s.design = { ...DEFAULTS.design, ...(saved.design || {}) };
   if (!Array.isArray(s.statuses) || !s.statuses.some((x) => x.id === "complete")) s.statuses = DEFAULTS.statuses;
   if (!s.reviewUrl) s.reviewUrl = writeReviewUrl();
@@ -147,3 +157,67 @@ export function logSend(client, project, kind, subject) {
 }
 // A client record seen "through" one project, for filling {project} in an email.
 export const forProject = (c, p) => ({ ...c, project: (p && p.name) || "your project" });
+
+// ---------- Drip campaigns ----------
+// A campaign is a trigger plus a list of steps (wait N days, send an email). A client is
+// "enrolled" for one of their projects and moves through the steps one at a time.
+const TZ = "America/Indiana/Indianapolis";
+function localNow(now) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", hour12: false }).formatToParts(new Date(now)).map((x) => [x.type, x.value]));
+  return { day: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday), hour: Number(parts.hour) % 24 };
+}
+// Emails that follow a wait only go out on the campaign's chosen days, from its chosen hour until 8pm.
+export function inWindow(camp, now) {
+  const { day, hour } = localNow(now);
+  const days = Array.isArray(camp.days) && camp.days.length ? camp.days : [1, 2, 3, 4, 5];
+  return days.includes(day) && hour >= (camp.hour ?? 10) && hour < 20;
+}
+export function enroll(c, camp, p) {
+  c.enrollments = c.enrollments || [];
+  const pid = p ? p.id : "";
+  if (c.enrollments.some((e) => e.campaignId === camp.id && e.projectId === pid && !e.done)) return null;
+  const now = new Date().toISOString();
+  const e = { id: newId(), campaignId: camp.id, name: camp.name, projectId: pid, startedAt: now, step: 0, nextAt: now, afterWait: false, done: false };
+  c.enrollments = [e, ...c.enrollments].slice(0, 40);
+  return e;
+}
+// Moves one client forward through every campaign they are in. Returns how many emails were sent.
+export async function advance(c, settings, now = Date.now()) {
+  let sent = 0;
+  for (const e of c.enrollments || []) {
+    if (e.done) continue;
+    const camp = settings.campaigns.find((x) => x.id === e.campaignId);
+    const stop = (why) => { e.done = true; e.reason = why; e.endedAt = new Date(now).toISOString(); };
+    if (!camp) { stop("The campaign was deleted"); continue; }
+    if (!camp.on) continue; // paused while the campaign is switched off
+    const p = e.projectId ? c.projects.find((x) => x.id === e.projectId) : null;
+    if (e.projectId && !p) { stop("The project was removed"); continue; }
+    if (camp.exitOnStatus && camp.trigger.type === "status" && p && p.status !== camp.trigger.status) { stop("The project moved to another status"); continue; }
+    let sentNow = false;
+    for (let guard = 0; guard < 30; guard++) {
+      if (e.step >= camp.steps.length) { stop("Finished"); break; }
+      if (new Date(e.nextAt).getTime() > now) break;
+      const step = camp.steps[e.step];
+      if (step.type === "wait") {
+        const days = Math.max(0, Number(step.days) || 0);
+        e.nextAt = new Date(now + days * 86400000).toISOString();
+        if (days > 0) e.afterWait = true;
+        e.step++;
+        continue;
+      }
+      if (sentNow) break; // one email per campaign per run
+      if (!canEmail(c)) { stop(c.optOut ? "Unsubscribed" : "No email address"); break; }
+      const isReview = /\{review_link\}/.test(step.body || "");
+      // A review request is skipped once the client has left a review, or if there is no review link yet.
+      if (isReview && (c.reviewedAt || !settings.reviewUrl)) { e.step++; continue; }
+      if (e.afterWait && !inWindow(camp, now)) break;
+      if (!emailReady()) break;
+      try { await sendEmails([buildEmail(step, forProject(c, p), settings)]); } catch (err) { console.error("campaign send failed", c.id, err); break; }
+      logSend(c, p, isReview ? "review" : "campaign:" + camp.id, step.subject);
+      e.step++; e.afterWait = false; e.lastSentAt = new Date(now).toISOString(); sent++;
+      // Keep going so a wait that follows starts counting from now, not from the next hourly run.
+      sentNow = true; e.nextAt = new Date(now).toISOString();
+    }
+  }
+  return sent;
+}
