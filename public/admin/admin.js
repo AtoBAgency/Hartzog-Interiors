@@ -1058,7 +1058,7 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
     }
     function test(tpl) {
       return h("button", { class: "btn ghost small", type: "button", disabled: !ready, text: "Send me a test", onclick: function () {
-        crmPost({ action: "test", subject: tpl.subject, body: tpl.body }).then(function (j) { toast("Test sent to " + j.to + "."); }, function (e) { toast(e.message, true); });
+        crmPost({ action: "test", subject: tpl.subject, body: tpl.body, blocks: tpl.blocks, attachments: tpl.attachments }).then(function (j) { toast("Test sent to " + j.to + "."); }, function (e) { toast(e.message, true); });
       } });
     }
     function triggerText(c) {
@@ -1072,6 +1072,50 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
     function inCampaign(c) {
       var n = 0; S.crm.clients.forEach(function (cl) { (cl.enrollments || []).forEach(function (e) { if (!e.done && e.campaignId === c.id) n++; }); }); return n;
     }
+
+    // ----- designing one email inside a campaign -----
+    if (S.sub && set.campaigns.indexOf(S.sub) >= 0 && S.step && S.sub.steps.indexOf(S.step) >= 0) {
+      var st = S.step;
+      if (!st.blocks || !st.blocks.length) { st.blocks = window.EmailRender ? window.EmailRender.textToBlocks(st.body || "Hi {first_name},") : [{ type: "text", text: st.body || "" }]; st.body = ""; }
+      if (!st.attachments) st.attachments = [];
+      var frame = h("iframe", { class: "nl-frame", title: "Email preview", sandbox: "" }), timer;
+      var preview = function () {
+        if (!window.EmailRender) { setTimeout(preview, 200); return; }
+        frame.srcdoc = window.EmailRender.renderEmail({ subject: st.subject, blocks: st.blocks }, set.design, nlSite(), { vars: { first_name: "Jordan", name: "Jordan Sample", project: "your kitchen remodel" }, unsubUrl: "#", reviewUrl: set.reviewUrl });
+      };
+      S.onChange = function () { clearTimeout(timer); timer = setTimeout(preview, 250); };
+      preview();
+      var addB = function (type, label, make) { return h("button", { class: "btn ghost small", type: "button", text: "+ " + label, onclick: function () { st.blocks.push(Object.assign({ type: type }, make || {})); render(); } }); };
+      var attach = function () {
+        var input = h("input", { type: "file", accept: ".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" });
+        input.addEventListener("change", function () {
+          var f = input.files[0]; if (!f) return;
+          if (f.size > 3 * 1024 * 1024) { toast("That file is over 3 MB. Please use a smaller one, or put it online and add a Button that links to it.", true); return; }
+          toast("Attaching " + f.name + "…");
+          blobB64(f).then(function (b64) { return crmPost({ action: "file", name: f.name, data: b64 }); }).then(function (j) { st.attachments.push(j.file); render(); toast("Attached."); }, function (e) { toast(e.message, true); });
+        });
+        input.click();
+      };
+      return [
+        h("p", { class: "back" }, h("button", { class: "btn ghost small", type: "button", text: "← Back to \"" + S.sub.name + "\"", onclick: function () { S.step = null; render(); } })),
+        h("div", { class: "nl" },
+          h("div", {},
+            h("div", { class: "card" }, field(st, "subject", "Subject line", { long: false })),
+            h("div", { class: "card" }, h("h2", { text: "Sections" }),
+              h("p", { class: "hint", style: "margin-bottom:12px", text: "Build the email from sections, the same way as the newsletter. Use {first_name} and {project} anywhere in the text." }),
+              st.blocks.map(function (b, i) { return nlBlock(b, i, st.blocks); }),
+              h("p", { class: "nl-add" }, addB("heading", "Heading", { text: "" }), addB("text", "Text", { text: "" }), addB("image", "Photo"), addB("split", "Photo beside text", { heading: "", text: "", side: "left" }), addB("callout", "Highlight box", { heading: "", text: "" }), addB("callouts", "Two highlight boxes", { heading: "", text: "", heading2: "", text2: "" }), addB("project", "Featured project"), addB("button", "Button", { label: "Schedule a consultation", url: S.data.site.url + "/contact" }), addB("divider", "Divider"), addB("review", "Review stars"))),
+            h("div", { class: "card" }, h("h2", { text: "Attachments" }),
+              h("p", { class: "hint", style: "margin-bottom:10px", text: "Up to three files, 3 MB each: PDF, image or Office document. For anything larger, add a Button that links to the file." }),
+              st.attachments.map(function (a, i) { return h("div", { class: "strrow" }, h("span", { style: "flex:1;padding:6px 0", text: a.name + " (" + Math.max(1, Math.round(a.size / 1024)) + " KB)" }), h("button", { class: "icon", type: "button", title: "Remove", "aria-label": "Remove", text: "✕", onclick: function () { st.attachments.splice(i, 1); render(); } })); }),
+              st.attachments.length < 3 ? h("button", { class: "btn ghost small", type: "button", text: "+ Attach a file", onclick: attach }) : null),
+            h("p", { class: "nl-add" },
+              h("button", { class: "btn", type: "button", text: "Save campaign", onclick: function () { var idx = S.sub.steps.indexOf(st); saveSettings("Campaign saved.").then(function () { if (S.sub) S.step = S.sub.steps[idx] || null; render(); }); } }),
+              test(st))),
+          h("div", { class: "nl-side" }, h("p", { class: "hint", style: "margin-bottom:6px", text: "Preview" }), frame)),
+      ];
+    }
+    S.step = null;
 
     // ----- one campaign -----
     if (S.sub && set.campaigns.indexOf(S.sub) >= 0) {
@@ -1108,11 +1152,13 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
               return h("div", { class: "item step-wait" }, h("div", { class: "item-tools" }, h("b", { style: "margin-right:auto;font-size:13px", text: "Wait" }), tools(c.steps, i)), h("p", { style: "margin:0 0 12px;display:flex;gap:10px;align-items:center" }, d, h("span", { text: "days, then continue" })));
             }
             return h("div", { class: "item" }, h("div", { class: "item-tools" }, h("b", { style: "margin-right:auto;font-size:13px", text: "Email · " + (day === 0 ? "sent right away" : "day " + day) }), tools(c.steps, i)),
-              field(s, "subject", "Subject", { long: false }), field(s, "body", "Message", { long: true, rows: 8 }), h("p", { style: "margin:0 0 12px" }, test(s)));
+              field(s, "subject", "Subject", { long: false }),
+              s.blocks && s.blocks.length ? h("p", { class: "hint", style: "margin:0 0 12px", text: "Designed email: " + s.blocks.length + (s.blocks.length === 1 ? " section" : " sections") + ((s.attachments || []).length ? ", " + s.attachments.length + " attached" : "") }) : field(s, "body", "Message", { long: true, rows: 6 }),
+              h("p", { class: "nl-add", style: "margin-top:0" }, h("button", { class: "btn ghost small", type: "button", text: "Design this email (photos, colours, attachments)", onclick: function () { S.step = s; render(); window.scrollTo(0, 0); } }), test(s)));
           }),
           h("p", { class: "nl-add" },
             h("button", { class: "btn ghost small", type: "button", text: "+ Wait", onclick: function () { c.steps.push({ type: "wait", days: 7 }); render(); } }),
-            h("button", { class: "btn ghost small", type: "button", text: "+ Email", onclick: function () { c.steps.push({ type: "email", subject: "", body: "Hi {first_name},\n\n" }); render(); } }))),
+            h("button", { class: "btn ghost small", type: "button", text: "+ Email", onclick: function () { c.steps.push({ type: "email", subject: "", body: "", blocks: [{ type: "text", text: "Hi {first_name},\n\n" }], attachments: [] }); render(); } }))),
         h("p", { class: "nl-add" },
           h("button", { class: "btn", type: "button", text: "Save campaign", onclick: function () { saveSettings("Campaign saved."); } }),
           h("button", { class: "btn danger", type: "button", text: "Delete campaign", onclick: function () {
@@ -1133,7 +1179,7 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
       h("p", { class: "lead", text: "Build your own email sequences: choose what starts each one, then add emails and the waits between them. Nobody receives a campaign that is switched off, and anyone who unsubscribes is skipped." }),
       ready ? null : h("div", { class: "msg", text: "Email is not connected yet. You can build and save campaigns now; nothing will send until House Edge Marketing finishes connecting your email." }),
       h("p", {}, h("button", { class: "btn", type: "button", text: "+ New campaign", onclick: function () {
-        var c = { id: "c" + Date.now().toString(36), name: "New campaign", on: false, trigger: { type: "manual" }, days: [1, 2, 3, 4, 5], hour: 10, exitOnStatus: false, steps: [{ type: "email", subject: "", body: "Hi {first_name},\n\n" }] };
+        var c = { id: "c" + Date.now().toString(36), name: "New campaign", on: false, trigger: { type: "manual" }, days: [1, 2, 3, 4, 5], hour: 10, exitOnStatus: false, steps: [{ type: "email", subject: "", body: "", blocks: [{ type: "text", text: "Hi {first_name},\n\n" }], attachments: [] }] };
         set.campaigns.push(c); S.sub = c; render(); window.scrollTo(0, 0);
       } })),
       set.campaigns.length ? h("div", { class: "rowlist" }, set.campaigns.map(function (c) {
@@ -1142,7 +1188,11 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
           h("div", { class: "grow" }, h("b", {}, c.name, " ", h("span", { class: "pill" + (c.on ? " on" : ""), text: c.on ? "On" : "Off" })),
             h("span", { text: triggerText(c) + " · " + tl.length + (tl.length === 1 ? " email" : " emails") + " · " + inCampaign(c) + " in it now" }),
             h("span", { style: "display:block;margin-top:4px", text: tl.join("  →  ") })),
-          h("button", { class: "btn ghost small", type: "button", text: "Edit", onclick: function () { S.sub = c; render(); window.scrollTo(0, 0); } }));
+          h("button", { class: "btn ghost small", type: "button", text: "Edit", onclick: function () { S.sub = c; render(); window.scrollTo(0, 0); } }),
+          h("button", { class: "btn danger small", type: "button", text: "Delete", onclick: function () {
+            if (!window.confirm("Delete \"" + c.name + "\"? Anyone part-way through it will stop receiving it.")) return;
+            set.campaigns.splice(set.campaigns.indexOf(c), 1); saveSettings("Campaign deleted.");
+          } }));
       })) : h("p", { class: "msg", text: "No campaigns yet." }),
       h("div", { class: "card", style: "margin-top:26px" }, h("h2", { text: "Look and feel" }),
         h("p", { class: "hint", style: "margin-bottom:12px", text: "Used by the newsletter and every campaign email. Your logo is added at the top. Note: Gmail and Outlook show their own standard fonts; Apple Mail shows these exactly." }),
@@ -1215,15 +1265,28 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
       sel.addEventListener("change", function () { b.align = sel.value; changed(); });
       return h("label", { class: "f" }, h("span", { text: "Alignment" }), sel);
     }
-    if (b.type === "heading") body = [field(b, "text", "Heading", { long: false }), align()];
-    else if (b.type === "text") body = [field(b, "text", "Text", { long: true, rows: 6, hint: "Empty line = new paragraph. **word** makes it bold. {first_name} becomes each person's first name." }), align()];
+    function size() {
+      var sel = h("select", { style: "width:auto" }, [["small", "Small"], ["normal", "Normal"], ["large", "Large"]].map(function (o) { return h("option", { value: o[0], text: o[1], selected: (b.size || "normal") === o[0] }); }));
+      sel.addEventListener("change", function () { b.size = sel.value; changed(); });
+      return h("label", { class: "f" }, h("span", { text: "Size" }), sel);
+    }
+    function colour(label, fallback) {
+      var el = h("input", { type: "color", value: b.color || fallback, style: "width:56px;height:38px;padding:2px" });
+      el.addEventListener("input", function () { b.color = el.value; changed(); });
+      return h("label", { class: "f" }, h("span", { text: label }), h("span", { style: "display:flex;gap:8px;align-items:center" }, el,
+        b.color ? h("button", { class: "linkish", type: "button", text: "Reset", onclick: function () { delete b.color; render(); } }) : null));
+    }
+    function styleRow() { return h("div", { class: "style-row" }, Array.prototype.slice.call(arguments)); }
+    var accent = (S.crm.settings.design && S.crm.settings.design.color) || "#1f1f1f";
+    if (b.type === "heading") body = [field(b, "text", "Heading", { long: false }), styleRow(size(), align(), colour("Colour", "#1f1f1f"))];
+    else if (b.type === "text") body = [field(b, "text", "Text", { long: true, rows: 6, hint: "Empty line = new paragraph. **word** makes it bold, *word* makes it italic. {first_name} becomes each person's first name." }), styleRow(size(), align(), colour("Colour", "#303030"))];
     else if (b.type === "image") body = [
       h("div", { class: "slot" }, b.src ? h("img", { src: b.src, alt: "" }) : h("div", { class: "thumb", style: "width:150px;height:104px" }),
         h("div", { class: "grow" }, h("p", { style: "margin:0 0 10px" }, h("button", { class: "btn ghost small", type: "button", text: b.src ? "Replace photo" : "Choose a photo", onclick: function () { nlPick(function (url) { b.src = url; }); } })),
           field(b, "alt", "Describe the photo", { long: false }))),
       field(b, "caption", "Caption (optional)", { long: false }), field(b, "url", "Link when tapped (optional)", { long: false, placeholder: "https://" })];
-    else if (b.type === "callout") body = [field(b, "heading", "Heading", { long: false }), field(b, "text", "Text", { long: true, rows: 3 })];
-    else if (b.type === "callouts") body = [h("div", { class: "row2" }, h("div", {}, field(b, "heading", "Left heading", { long: false }), field(b, "text", "Left text", { long: true, rows: 3 })), h("div", {}, field(b, "heading2", "Right heading", { long: false }), field(b, "text2", "Right text", { long: true, rows: 3 })))];
+    else if (b.type === "callout") body = [field(b, "heading", "Heading", { long: false }), field(b, "text", "Text", { long: true, rows: 3 }), styleRow(colour("Box colour", accent))];
+    else if (b.type === "callouts") body = [h("div", { class: "row2" }, h("div", {}, field(b, "heading", "Left heading", { long: false }), field(b, "text", "Left text", { long: true, rows: 3 })), h("div", {}, field(b, "heading2", "Right heading", { long: false }), field(b, "text2", "Right text", { long: true, rows: 3 }))), styleRow(colour("Box colour", accent))];
     else if (b.type === "split") {
       var side = h("select", { style: "width:auto" }, h("option", { value: "left", text: "Photo on the left", selected: b.side !== "right" }), h("option", { value: "right", text: "Photo on the right", selected: b.side === "right" }));
       side.addEventListener("change", function () { b.side = side.value; changed(); });
@@ -1232,7 +1295,7 @@ var draft = { name: e.name || "", email: e.email || "", phone: e.phone || "", ad
         field(b, "heading", "Heading", { long: false }), field(b, "text", "Text", { long: true, rows: 4 }),
         h("div", { class: "row2" }, field(b, "label", "Link words (optional)", { long: false, placeholder: "See the project" }), field(b, "url", "Link (optional)", { long: false, placeholder: "https://" }))];
     }
-    else if (b.type === "button") body = [h("div", { class: "row2" }, field(b, "label", "Button words", { long: false }), field(b, "url", "Link", { long: false, placeholder: "https://" }))];
+    else if (b.type === "button") body = [h("div", { class: "row2" }, field(b, "label", "Button words", { long: false }), field(b, "url", "Link", { long: false, placeholder: "https://" })), styleRow(colour("Button colour", accent))];
     else if (b.type === "project") {
       var sel = h("select", {}, h("option", { value: "", text: "Choose a project…" }), S.data.projects.projects.map(function (p) { return h("option", { value: p.slug, text: p.title }); }));
       sel.addEventListener("change", function () {

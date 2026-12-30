@@ -3,7 +3,8 @@
 // build copies this file into /admin/), so both always match.
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const safeUrl = (u) => (/^(https?:\/\/|mailto:|tel:)/i.test(String(u || "").trim()) ? String(u).trim() : "");
-const safeColor = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#1f1f1f");
+const safeColor = (c, fallback = "#1f1f1f") => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : fallback);
+const SIZES = { heading: { small: 20, normal: 28, large: 38 }, text: { small: 14, normal: 16, large: 19 } };
 
 export const FONT_STYLES = {
   modern: { label: "Modern (Montserrat)", head: "'Montserrat',Helvetica,Arial,sans-serif", body: "'Montserrat',Helvetica,Arial,sans-serif", headWeight: 300, faces: [["Montserrat", 300, "montserrat-300"], ["Montserrat", 400, "montserrat-400"], ["Montserrat", 700, "montserrat-700"]] },
@@ -17,13 +18,14 @@ function rich(text, vars) {
   const filled = String(text || "").replace(/\{(first_name|name|project)\}/g, (_, k) => (vars && vars[k]) || "");
   return esc(filled)
     .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>")
     .replace(/(https?:\/\/[^\s<]+[^\s<.,)])/g, '<a href="$1" style="color:inherit">$1</a>')
     .replace(/\n/g, "<br>");
 }
 
 // A solid box in the accent colour with light text, like a magazine pull-out.
-function box(heading, text, o) {
-  return `<td style="background:${o.color};padding:20px 22px"><div style="font-family:${o.f.head};font-weight:700;font-size:18px;line-height:1.3;color:#ffffff">${rich(heading, o.vars)}</div>${text ? `<div style="font-family:${o.f.body};font-size:14px;line-height:1.6;color:#ffffff;opacity:.92;padding-top:8px">${rich(text, o.vars)}</div>` : ""}</td>`;
+function box(heading, text, o, own) {
+  return `<td style="background:${safeColor(own, o.color)};padding:20px 22px"><div style="font-family:${o.f.head};font-weight:700;font-size:18px;line-height:1.3;color:#ffffff">${rich(heading, o.vars)}</div>${text ? `<div style="font-family:${o.f.body};font-size:14px;line-height:1.6;color:#ffffff;opacity:.92;padding-top:8px">${rich(text, o.vars)}</div>` : ""}</td>`;
 }
 
 function blockHtml(b, o) {
@@ -31,9 +33,9 @@ function blockHtml(b, o) {
   const pad = "padding:0 36px";
   switch (b.type) {
     case "heading":
-      return `<tr><td style="${pad};padding-top:26px;padding-bottom:6px;font-family:${f.head};font-weight:${f.headWeight};font-size:${b.size === "small" ? 20 : 28}px;line-height:1.25;color:#1f1f1f;text-align:${b.align === "center" ? "center" : "left"}">${rich(b.text, vars)}</td></tr>`;
+      return `<tr><td style="${pad};padding-top:26px;padding-bottom:6px;font-family:${f.head};font-weight:${f.headWeight};font-size:${SIZES.heading[b.size] || 28}px;line-height:1.25;color:${safeColor(b.color)};text-align:${b.align === "center" ? "center" : "left"}">${rich(b.text, vars)}</td></tr>`;
     case "text":
-      return String(b.text || "").split(/\n\s*\n/).filter((p) => p.trim()).map((p) => `<tr><td style="${pad};padding-top:10px;padding-bottom:6px;font-family:${f.body};font-size:16px;line-height:1.65;color:#303030;text-align:${b.align === "center" ? "center" : "left"}">${rich(p.trim(), vars)}</td></tr>`).join("");
+      return String(b.text || "").split(/\n\s*\n/).filter((p) => p.trim()).map((p) => `<tr><td style="${pad};padding-top:10px;padding-bottom:6px;font-family:${f.body};font-size:${SIZES.text[b.size] || 16}px;line-height:1.65;color:${safeColor(b.color, "#303030")};text-align:${b.align === "center" ? "center" : "left"}">${rich(p.trim(), vars)}</td></tr>`).join("");
     case "image": {
       const src = safeUrl(b.src); if (!src) return "";
       const pic = `<img src="${esc(src)}" alt="${esc(b.alt || "")}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0">`;
@@ -42,7 +44,7 @@ function blockHtml(b, o) {
     }
     case "button": {
       const url = safeUrl(b.url); if (!url || !b.label) return "";
-      return `<tr><td align="center" style="${pad};padding-top:18px;padding-bottom:18px"><a href="${esc(url)}" style="display:inline-block;background:${color};color:#ffffff;font-family:${f.body};font-size:15px;font-weight:700;letter-spacing:.04em;text-decoration:none;padding:14px 28px">${esc(b.label)}</a></td></tr>`;
+      return `<tr><td align="center" style="${pad};padding-top:18px;padding-bottom:18px"><a href="${esc(url)}" style="display:inline-block;background:${safeColor(b.color, color)};color:#ffffff;font-family:${f.body};font-size:15px;font-weight:700;letter-spacing:.04em;text-decoration:none;padding:14px 28px">${esc(b.label)}</a></td></tr>`;
     }
     case "project": {
       const url = safeUrl(b.url), src = safeUrl(b.src);
@@ -54,11 +56,11 @@ ${b.text ? `<tr><td style="${pad};padding-top:8px;font-family:${f.body};font-siz
 ${url ? `<tr><td style="${pad};padding-top:14px;padding-bottom:14px"><a href="${esc(url)}" style="font-family:${f.body};font-size:14px;font-weight:700;letter-spacing:.04em;color:#1f1f1f;text-decoration:underline">See the project</a></td></tr>` : ""}`;
     }
     case "callout":
-      return `<tr><td style="padding:14px 36px" class="pad"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box(b.heading, b.text, o)}</tr></table></td></tr>`;
+      return `<tr><td style="padding:14px 36px" class="pad"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box(b.heading, b.text, o, b.color)}</tr></table></td></tr>`;
     case "callouts":
       return `<tr><td style="padding:14px 28px" class="pad"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td class="col" width="50%" valign="top" style="padding:0 8px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box(b.heading, b.text, o)}</tr></table></td>
-<td class="col" width="50%" valign="top" style="padding:0 8px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box(b.heading2, b.text2, o)}</tr></table></td>
+<td class="col" width="50%" valign="top" style="padding:0 8px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box(b.heading, b.text, o, b.color)}</tr></table></td>
+<td class="col" width="50%" valign="top" style="padding:0 8px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box(b.heading2, b.text2, o, b.color)}</tr></table></td>
 </tr></table></td></tr>`;
     case "split": {
       const src = safeUrl(b.src), url = safeUrl(b.url);

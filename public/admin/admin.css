@@ -137,3 +137,6 @@ table.t th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; 
 .pill { display: inline-block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; padding: 2px 8px; border: 1px solid var(--line); color: var(--soft); vertical-align: 2px; }
 .pill.on { background: var(--good); border-color: var(--good); color: #fff; }
 .step-wait { background: #fff; border-style: dashed; }
+
+.style-row { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: flex-start; }
+.style-row label.f { margin-bottom: 12px; }

@@ -10,6 +10,7 @@ import { renderEmail, renderText, textToBlocks } from "./email-render.mjs";
 export const clientsStore = () => getStore("crm-clients");
 export const configStore = () => getStore("crm-config");
 export const imageStore = () => getStore("crm-images");
+export const fileStore = () => getStore("crm-files");
 export const newId = () => randomUUID();
 export const newToken = () => randomBytes(16).toString("hex");
 export const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
@@ -129,7 +130,16 @@ export function buildMessage(email, client, settings, { marketing = true } = {})
   return msg;
 }
 // The written emails (status, review, check-in) use the same design as the newsletter.
-export const buildEmail = (tpl, client, settings, o) => buildMessage({ subject: tpl.subject, blocks: textToBlocks(tpl.body) }, client, settings, o);
+export const buildEmail = (tpl, client, settings, o) => buildMessage({ subject: tpl.subject, blocks: tpl.blocks && tpl.blocks.length ? tpl.blocks : textToBlocks(tpl.body) }, client, settings, o);
+// Adds a campaign email's attached files (kept in private storage) to a finished message.
+export async function withAttachments(msg, tpl) {
+  const list = (tpl.attachments || []).slice(0, 3);
+  if (!list.length) return msg;
+  const files = await Promise.all(list.map(async (a) => ({ filename: a.name, content: await fileStore().get(a.id) })));
+  const ok = files.filter((f) => f.content);
+  return ok.length ? { ...msg, attachments: ok } : msg;
+}
+export const isReviewEmail = (tpl) => /\{review_link\}/.test(tpl.body || "") || (tpl.blocks || []).some((b) => b.type === "review");
 
 // Sends up to a few hundred messages, 100 per request. Returns how many were accepted.
 export async function sendEmails(messages) {
@@ -207,12 +217,12 @@ export async function advance(c, settings, now = Date.now()) {
       }
       if (sentNow) break; // one email per campaign per run
       if (!canEmail(c)) { stop(c.optOut ? "Unsubscribed" : "No email address"); break; }
-      const isReview = /\{review_link\}/.test(step.body || "");
+      const isReview = isReviewEmail(step);
       // A review request is skipped once the client has left a review, or if there is no review link yet.
       if (isReview && (c.reviewedAt || !settings.reviewUrl)) { e.step++; continue; }
       if (e.afterWait && !inWindow(camp, now)) break;
       if (!emailReady()) break;
-      try { await sendEmails([buildEmail(step, forProject(c, p), settings)]); } catch (err) { console.error("campaign send failed", c.id, err); break; }
+      try { await sendEmails([await withAttachments(buildEmail(step, forProject(c, p), settings), step)]); } catch (err) { console.error("campaign send failed", c.id, err); break; }
       logSend(c, p, isReview ? "review" : "campaign:" + camp.id, step.subject);
       e.step++; e.afterWait = false; e.lastSentAt = new Date(now).toISOString(); sent++;
       // Keep going so a wait that follows starts counting from now, not from the next hourly run.

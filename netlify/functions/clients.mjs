@@ -1,13 +1,13 @@
 // The editor's Clients and Emails tabs. Signed-in editors only.
 import { connectLambda } from "@netlify/blobs";
 import { json, signedIn } from "./_auth.mjs";
-import { advance, buildEmail, buildMessage, canEmail, enroll, clientsStore, configStore, emailReady, forProject, getClient, imageStore, listClients, loadSettings, logSend, newId, newToken, normalize, refreshReviews, reviewsReady, sendEmails, siteUrl } from "../lib/crm.mjs";
+import { advance, buildEmail, buildMessage, canEmail, enroll, fileStore, withAttachments, clientsStore, configStore, emailReady, forProject, getClient, imageStore, listClients, loadSettings, logSend, newId, newToken, normalize, refreshReviews, reviewsReady, sendEmails, siteUrl } from "../lib/crm.mjs";
 
 // Keeps only what a newsletter block is allowed to contain.
 const TYPES = ["heading", "text", "image", "button", "project", "divider", "review", "callout", "callouts", "split"];
 const cleanBlocks = (list) => (Array.isArray(list) ? list : []).filter((b) => b && TYPES.includes(b.type)).slice(0, 60).map((b) => {
   const o = { type: b.type };
-  for (const k of ["text", "text2", "heading", "heading2", "src", "alt", "url", "caption", "label", "title", "note", "align", "size", "side"]) if (typeof b[k] === "string") o[k] = b[k].slice(0, k === "text" || k === "text2" ? 8000 : 600);
+  for (const k of ["text", "text2", "heading", "heading2", "src", "alt", "url", "caption", "label", "title", "note", "align", "size", "side", "color"]) if (typeof b[k] === "string") o[k] = b[k].slice(0, k === "text" || k === "text2" ? 8000 : 600);
   return o;
 });
 const cleanNews = (n) => ({ subject: str(n && n.subject, 200).trim(), preheader: str(n && n.preheader, 200).trim(), masthead: { on: !!(n && n.masthead && n.masthead.on), title: str(n && n.masthead && n.masthead.title, 40), kicker: str(n && n.masthead && n.masthead.kicker, 80), date: str(n && n.masthead && n.masthead.date, 40) }, blocks: cleanBlocks(n && n.blocks) });
@@ -115,10 +115,11 @@ export const handler = async (event, context) => {
           days: days.length ? [...new Set(days)].sort() : [1, 2, 3, 4, 5], hour: Math.min(19, Math.max(6, Number(x.hour) || 10)), exitOnStatus: !!x.exitOnStatus,
           steps: (Array.isArray(x.steps) ? x.steps : []).slice(0, 30).map((st) => (st && st.type === "wait"
             ? { type: "wait", days: Math.min(730, Math.max(0, Math.round(Number(st.days) || 0))) }
-            : { type: "email", subject: str(st && st.subject, 200), body: str(st && st.body, 8000) })),
+            : { type: "email", subject: str(st && st.subject, 200), body: str(st && st.body, 8000), blocks: cleanBlocks(st && st.blocks),
+                attachments: (Array.isArray(st && st.attachments) ? st.attachments : []).filter((a) => a && /^[0-9a-f-]{36}$/.test(a.id || "")).slice(0, 3).map((a) => ({ id: a.id, name: str(a.name, 120).replace(/[^\w .()\-]/g, "_") || "file", size: Number(a.size) || 0 })) })),
         };
       });
-      for (const c of campaigns) if (c.on && c.steps.some((st) => st.type === "email" && (!st.subject.trim() || !st.body.trim()))) return json(400, { error: `"${c.name}" has an email with no subject or no message. Fill it in or switch the campaign off.` });
+      for (const c of campaigns) if (c.on && c.steps.some((st) => st.type === "email" && (!st.subject.trim() || (!st.body.trim() && !st.blocks.length)))) return json(400, { error: `"${c.name}" has an email with no subject or no message. Fill it in or switch the campaign off.` });
       const review = { subject: str(s.review && s.review.subject, 200) || settings.review.subject, body: str(s.review && s.review.body, 8000) || settings.review.body };
       const design = { font: ["modern", "elegant", "classic"].includes(s.design && s.design.font) ? s.design.font : "modern", color: /^#[0-9a-f]{6}$/i.test((s.design && s.design.color) || "") ? s.design.color : "#1f1f1f" };
       const next = { design, statuses, campaigns, review, replyTo: str(s.replyTo, 200).trim(), address: str(s.address, 300).trim() || settings.address, reviewUrl: /^https:\/\//.test(s.reviewUrl || "") ? str(s.reviewUrl, 500).trim() : "" };
@@ -137,6 +138,17 @@ export const handler = async (event, context) => {
       const id = newId();
       await imageStore().set(id, data);
       return json(200, { url: `${siteUrl()}/.netlify/functions/email-image?id=${id}` });
+    }
+
+    // A file to attach to a campaign email (PDF, image, document). Stored privately; 3 MB each.
+    if (body.action === "file") {
+      const data = str(body.data, 4_200_000), name = str(body.name, 120).replace(/[^\w .()\-]/g, "_").trim();
+      if (!/^[A-Za-z0-9+/=]+$/.test(data) || !name) return json(400, { error: "That file could not be saved." });
+      if (!/\.(pdf|jpe?g|png|docx?|xlsx?|pptx?|txt|csv)$/i.test(name)) return json(400, { error: "That type of file cannot be attached. Use a PDF, image or Office document." });
+      if (data.length > 4_100_000) return json(400, { error: "That file is over 3 MB. Please use a smaller one, or link to it instead." });
+      const id = newId();
+      await fileStore().set(id, data);
+      return json(200, { file: { id, name, size: Math.round(data.length * 0.75) } });
     }
 
     // Add a client to a campaign by hand, or take them out of one.
@@ -168,7 +180,8 @@ export const handler = async (event, context) => {
     if (body.action === "test") {
       if (!user.email) return json(400, { error: "Your sign-in has no email address." });
       const sample = { id: "test", token: "test", name: "Jordan Sample", email: user.email, project: "your kitchen remodel" };
-      const msg = body.newsletter ? buildMessage(cleanNews(body.newsletter), sample, settings) : buildEmail({ subject: str(body.subject, 200), body: str(body.body, 20000) }, sample, settings, { marketing: body.marketing !== false });
+      const tplIn = { subject: str(body.subject, 200), body: str(body.body, 20000), blocks: cleanBlocks(body.blocks), attachments: Array.isArray(body.attachments) ? body.attachments.filter((a) => a && /^[0-9a-f-]{36}$/.test(a.id || "")).slice(0, 3) : [] };
+      const msg = body.newsletter ? buildMessage(cleanNews(body.newsletter), sample, settings) : await withAttachments(buildEmail(tplIn, sample, settings, { marketing: body.marketing !== false }), tplIn);
       msg.subject = "[Test] " + msg.subject;
       await sendEmails([msg]);
       return json(200, { ok: true, to: user.email });
